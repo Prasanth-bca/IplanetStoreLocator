@@ -12,9 +12,9 @@ function test(name: string, fn: () => void) {
   console.log(`  ok  ${name}`);
 }
 
-test('a service user can share and receive centre leads, but not use the retail ways of passing one', () => {
-  for (const [p, m] of [['/share-lead', 'GET'], ['/api/store-leads', 'POST'], ['/api/store-leads/stores', 'GET'], ['/store-leads', 'GET'], ['/api/store/leads', 'GET'], ['/api/store/leads/abc', 'PATCH'], ['/care-dashboard', 'GET'], ['/api/care/dashboard', 'GET'], ['/api/lead-alerts', 'GET'], ['/locator', 'GET']] as const) assert.ok(canAccess('SERVICE', p, m), p);
-  for (const p of ['/my-leads', '/api/leads', '/api/my/leads', '/admin', '/api/admin/users', '/api/admin/store-leads', '/api/admin/care-landmarks']) assert.ok(!canAccess('SERVICE', p, 'POST') && !canAccess('SERVICE', p, 'GET'), p);
+test('a service user has received leads only', () => {
+  for (const [p, m] of [['/', 'GET'], ['/account', 'GET'], ['/store-leads', 'GET'], ['/api/store/leads', 'GET'], ['/api/store/leads/abc', 'PATCH'], ['/api/store/leads/abc/assign', 'POST'], ['/api/store/executives', 'POST'], ['/api/lead-alerts', 'GET'], ['/api/logout', 'POST']] as const) assert.ok(canAccess('SERVICE', p, m), p);
+  for (const p of ['/locator', '/stock', '/products', '/billing-notes', '/market', '/share-lead', '/care-dashboard', '/my-leads', '/api/stores/search', '/api/products', '/api/billing-notes', '/api/store-leads', '/api/store-leads/stores', '/api/care/dashboard', '/api/market/search', '/api/chat', '/api/leads', '/api/my/leads', '/admin', '/api/admin/users']) assert.ok(!canAccess('SERVICE', p, 'POST') && !canAccess('SERVICE', p, 'GET'), p);
 });
 
 test('CEC and store logins gained nothing', () => {

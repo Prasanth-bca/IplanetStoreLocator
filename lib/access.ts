@@ -78,24 +78,8 @@ const RECEIVING: Rule[] = [
   { path: '/api/store/executives', methods: ['GET', 'POST', 'DELETE'] },
 ];
 
-/**
- * A service user works at a Service Centre: they use the sales tools, except the retail ways of passing a lead
- * (and the history that goes with them), and they share and receive Service Centre leads. The share routes only
- * ever let them send to Care centres, and the receiving routes only show their own centre.
- */
-const RETAIL_LEAD_PATHS = new Set(['/my-leads', '/api/leads', '/api/my/leads']);
-const SERVICE_ALLOWED: Rule[] = [
-  ...SALES_ALLOWED.filter(r => !(typeof r.path === 'string' && RETAIL_LEAD_PATHS.has(r.path))),
-  ...RECEIVING,
-  { path: '/care-dashboard' },
-  { path: '/api/care/dashboard' },
-];
-
-/**
- * A store login sees only its own store's received leads. Everything else is denied, and the routes
- * behind these paths check again that the lead belongs to the signed-in store.
- */
-const STORE_ALLOWED: Rule[] = [
+/** All a receiving login needs besides the leads themselves: the home page, its account and signing out. */
+const RECEIVER_ONLY: Rule[] = [
   // Pages
   { path: '/' },
   { path: '/account' },
@@ -106,6 +90,17 @@ const STORE_ALLOWED: Rule[] = [
   { path: '/api/logout', methods: ['POST'] },
   // Received leads, follow-up updates and alerts
   ...RECEIVING,
+];
+
+/** A Service Centre login sees only the leads received by its own centre. Everything else is denied. */
+const SERVICE_ALLOWED: Rule[] = RECEIVER_ONLY;
+
+/**
+ * A store login sees only its own store's received leads. Everything else is denied, and the routes
+ * behind these paths check again that the lead belongs to the signed-in store.
+ */
+const STORE_ALLOWED: Rule[] = [
+  ...RECEIVER_ONLY,
   // Market Price & Offers: the routes also check that the admin has switched it on for the role
   { path: '/market' },
   { path: '/api/market/access' },

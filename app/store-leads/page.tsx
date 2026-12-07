@@ -120,8 +120,6 @@ export default function ReceivedLeadsPage() {
                 <BellRing className="h-3.5 w-3.5" /> {p.total} awaiting response
               </span>
             )}
-            {care && <Link href="/care-dashboard" className="rounded-xl bg-gray-100 px-3 py-2 text-xs font-semibold text-gray-700 hover:text-blue-600 dark:bg-zinc-800 dark:text-gray-200">Dashboard</Link>}
-            {care && <Link href="/share-lead" className="rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700">Share a lead</Link>}
             <Link href="/" aria-label="Home" title="Home" className="rounded-xl bg-gray-100 p-2 text-gray-600 hover:text-blue-600 dark:bg-zinc-800 dark:text-gray-300"><Home className="h-4 w-4" /></Link>
             <button type="button" onClick={logout} disabled={leaving} className="inline-flex items-center gap-1.5 rounded-xl bg-gray-100 px-3 py-2 text-xs font-semibold text-gray-700 hover:text-red-600 dark:bg-zinc-800 dark:text-gray-200"><LogOut className="h-3.5 w-3.5" /><span className="hidden sm:inline">Logout</span></button>
             <ThemeToggle />

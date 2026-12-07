@@ -4,7 +4,7 @@ import { BrandMark } from '@/components/BrandMark';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, KeyRound, LogOut, MapPin, MessageCircle, Package, Settings, Tag, Users, type LucideIcon, Bot, NotebookPen, Share2, Inbox, TrendingDown, LayoutDashboard } from 'lucide-react';
+import { ArrowRight, KeyRound, LogOut, MapPin, MessageCircle, Package, Settings, Tag, Users, type LucideIcon, Bot, NotebookPen, Share2, Inbox, TrendingDown } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useCurrentUser, resetCurrentUser } from '@/lib/useCurrentUser';
 import { ROLE_LABEL, type Role } from '@/lib/access';
@@ -20,7 +20,7 @@ interface Destination {
 }
 
 const FINDER: Destination = {
-  roles: ['ADMIN', 'SALES', 'SERVICE'],
+  roles: ['ADMIN', 'SALES'],
   href: '/locator',
   title: 'Store Finder',
   description: 'Find the nearest iPlanet store or Care centre by PIN code, area, landmark or your current location, with distance, travel time and directions.',
@@ -30,7 +30,7 @@ const FINDER: Destination = {
 
 const TOOLS: Destination[] = [
   {
-    roles: ['ADMIN', 'SALES', 'SERVICE', 'STORE'],
+    roles: ['ADMIN', 'SALES', 'STORE'],
     href: '/market',
     title: 'Market Price & Offers',
     description: 'Compare Apple device prices and current online offers across major Indian shopping platforms.',
@@ -54,7 +54,7 @@ const TOOLS: Destination[] = [
     tint: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400',
   },
   {
-    roles: ['SALES', 'SERVICE'],
+    roles: ['SALES'],
     href: '/stock',
     title: 'Stock',
     description: 'See what each store has in stock right now, and pass a customer enquiry to the store.',
@@ -70,7 +70,7 @@ const TOOLS: Destination[] = [
     tint: 'bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400',
   },
   {
-    roles: ['SALES', 'SERVICE'],
+    roles: ['SALES'],
     href: '/products',
     title: 'Products',
     description: 'Browse the product catalogue and see how much stock there is across the stores.',
@@ -78,7 +78,7 @@ const TOOLS: Destination[] = [
     tint: 'bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400',
   },
   {
-    roles: ['ADMIN', 'SALES', 'SERVICE'],
+    roles: ['ADMIN', 'SALES'],
     href: '/billing-notes',
     title: 'Billing notes',
     description: 'Note customers who were billed on a different phone number from the one you spoke to, so billing can match the sale.',
@@ -90,22 +90,6 @@ const TOOLS: Destination[] = [
     href: '/share-lead',
     title: 'Share a lead',
     description: 'Send a customer lead straight to a store, and follow what the store did with it.',
-    Icon: Share2,
-    tint: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400',
-  },
-  {
-    roles: ['SERVICE'],
-    href: '/care-dashboard',
-    title: 'Centre dashboard',
-    description: 'Leads you and your Service Centre shared and received, what converted and what is still pending.',
-    Icon: LayoutDashboard,
-    tint: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400',
-  },
-  {
-    roles: ['SERVICE'],
-    href: '/share-lead',
-    title: 'Share a lead',
-    description: 'Send a customer straight to another Service Centre, and follow what happened.',
     Icon: Share2,
     tint: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400',
   },
@@ -283,7 +267,7 @@ export default function HomePage() {
           </p>
         </div>
 
-        {user?.role !== 'STORE' && (
+        {user && user.role !== 'STORE' && user.role !== 'SERVICE' && (
         <section aria-labelledby="customer-heading" className="mb-10">
           <h2 id="customer-heading" className="text-[11px] uppercase tracking-widest font-bold text-gray-500 dark:text-gray-400 mb-3">
             For customers
@@ -294,7 +278,7 @@ export default function HomePage() {
 
         <section aria-labelledby="tools-heading">
           <h2 id="tools-heading" className="text-[11px] uppercase tracking-widest font-bold text-gray-500 dark:text-gray-400 mb-3">
-            {user?.role === 'ADMIN' ? 'Management tools' : user?.role === 'STORE' ? 'Your store' : 'Your tools'}
+            {user?.role === 'ADMIN' ? 'Management tools' : user?.role === 'STORE' ? 'Your store' : user?.role === 'SERVICE' ? 'Your centre' : 'Your tools'}
           </h2>
           {loading ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
