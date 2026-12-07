@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { MessageCircle, Package, Search, Tag, X } from 'lucide-react';
+import { MessageCircle, Package, Search, Share2, Tag, X } from 'lucide-react';
 import { useOffersOptional } from '@/components/offers/OffersContext';
 import { EnquiryForm } from '@/components/EnquiryForm';
+import { PassLeadForm, useCanPassLead } from '@/components/storeLeads/PassToStore';
 import { useCurrentUser } from '@/lib/useCurrentUser';
 import { Status, StatusPill, timeAgo } from '@/components/stockUi';
 
@@ -20,6 +21,8 @@ interface StockItem {
 interface StockPanelProps {
   posCode: string;
   storeName: string;
+  /** The store's category. Given, each product also gets "Pass lead", which puts a lead in the store's Received Leads. */
+  category?: string;
   /** Omit when the panel is the main content of a page, so there's no close button. */
   onClose?: () => void;
   /** Let the list grow taller, for use as a full page. */
@@ -41,7 +44,7 @@ const QTY_TONE: Record<Status, string> = {
 };
 
 /** Stock list shown inline inside a store card: one row per product with its available quantity. */
-export const StockPanel: React.FC<StockPanelProps> = ({ posCode, storeName, onClose, tall = false }) => {
+export const StockPanel: React.FC<StockPanelProps> = ({ posCode, storeName, category: storeCategory, onClose, tall = false }) => {
   const [items, setItems] = useState<StockItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +71,15 @@ export const StockPanel: React.FC<StockPanelProps> = ({ posCode, storeName, onCl
   // Service users can't pass leads, so they don't get the enquiry buttons.
   const { user: me } = useCurrentUser();
   const canEnquire = me?.role !== 'SERVICE';
+  // Lead form: only one of the two forms is open at a time.
+  const canPassLead = useCanPassLead(storeCategory);
+  const [lead, setLead] = useState({ open: false, product: '', key: 0 });
+  const openLead = (product: string) => {
+    setEnquiryProduct(null);
+    setLead(l => ({ open: true, product, key: l.key + 1 }));
+  };
   const openEnquiry = (product: string) => {
+    setLead(l => ({ ...l, open: false }));
     setEnquiryProduct(product);
     setEnquiryKey(k => k + 1);
   };
@@ -146,6 +157,19 @@ export const StockPanel: React.FC<StockPanelProps> = ({ posCode, storeName, onCl
           product={enquiryProduct}
           requestKey={enquiryKey}
           onClose={() => setEnquiryProduct(null)}
+        />
+      )}
+
+      {canPassLead && storeCategory && (
+        <PassLeadForm
+          open={lead.open}
+          onClose={() => setLead(l => ({ ...l, open: false }))}
+          posCode={posCode}
+          storeName={storeName}
+          category={storeCategory}
+          requirement={lead.product}
+          requestKey={lead.key}
+          className="mx-4 mb-1 mt-3"
         />
       )}
 
@@ -249,22 +273,33 @@ export const StockPanel: React.FC<StockPanelProps> = ({ posCode, storeName, onCl
                       <div className="min-w-0">
                         <div className="text-sm font-semibold text-gray-900 dark:text-white sm:truncate">{it.name}</div>
                         <div className="text-xs text-gray-500 dark:text-gray-400 sm:truncate">{it.variant ?? 'Standard'}</div>
-                        {canEnquire && (<button
-                          type="button"
-                          onClick={() => openEnquiry(it.variant ? `${it.name} – ${it.variant}` : it.name)}
-                          className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
-                        >
-                          <MessageCircle className="w-3 h-3" /> Enquire
-                        </button>)}
-                        {offers && (
-                          <button
+                        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                          {canEnquire && (<button
                             type="button"
-                            onClick={() => offers.selectDevice({ sku: it.sku, name: it.name, variant: it.variant, category: it.category })}
-                            className="mt-1 ml-3 inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline"
+                            onClick={() => openEnquiry(it.variant ? `${it.name} – ${it.variant}` : it.name)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
                           >
-                            <Tag className="w-3 h-3" /> {isSelected(it) ? 'Showing offers' : 'Offers'}
-                          </button>
-                        )}
+                            <MessageCircle className="w-3 h-3" /> Enquire
+                          </button>)}
+                          {canPassLead && (
+                            <button
+                              type="button"
+                              onClick={() => openLead(it.variant ? `${it.name} – ${it.variant}` : it.name)}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:underline"
+                            >
+                              <Share2 className="w-3 h-3" /> Pass lead
+                            </button>
+                          )}
+                          {offers && (
+                            <button
+                              type="button"
+                              onClick={() => offers.selectDevice({ sku: it.sku, name: it.name, variant: it.variant, category: it.category })}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline"
+                            >
+                              <Tag className="w-3 h-3" /> {isSelected(it) ? 'Showing offers' : 'Offers'}
+                            </button>
+                          )}
+                        </div>
                         {/* On phones the status sits under the name so the name keeps its width */}
                         <div className="sm:hidden mt-1.5">
                           <StatusPill status={it.status} label={it.status === 'unknown' ? 'Call store' : undefined} />

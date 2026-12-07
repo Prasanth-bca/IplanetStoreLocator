@@ -316,7 +316,7 @@ export const StoreCard: React.FC<StoreCardProps> = ({ result, isSelected, onSele
       <PassToStore posCode={store.posCode} storeName={store.storeName} category={store.category} />
       {showStock && (
         <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-          <StockPanel posCode={store.posCode} storeName={store.storeName} onClose={() => setShowStock(false)} />
+          <StockPanel posCode={store.posCode} storeName={store.storeName} category={store.category} onClose={() => setShowStock(false)} />
         </div>
       )}
     </article>
