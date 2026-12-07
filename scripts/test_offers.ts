@@ -203,7 +203,7 @@ test('a missing sheet, a missing column and a bad campaign are all caught', () =
   badCamp.Campaign = [CAMP_H, campRow({ 'Start Date': '2026-11-10', 'End Date': '2026-11-01' }), campRow({ 'Campaign Name': 'X', Theme: 'Holi' })];
   const e = errorsOf(badCamp);
   assert.ok(e.some((x) => /End Date is before Start Date/.test(x)));
-  assert.ok(e.some((x) => /Theme must be Diwali or None/.test(x)));
+  assert.ok(e.some((x) => /Theme must be Diwali, Christmas or None/.test(x)));
 });
 test('cost and margin columns are refused, and internal working sheets are ignored with a warning', () => {
   const s: Record<string, unknown[][]> = good();
@@ -296,6 +296,7 @@ test('a campaign needs a name and a start date on or before the end date', () =>
   assert.ok(checkCampaign({ name: 'Diwali', label: 'DIWALI SPECIAL', theme: 'Diwali', startDate: '2026-11-01', endDate: '2026-11-10', active: true }).ok);
   assert.ok(!checkCampaign({ name: '', theme: 'Diwali', startDate: '2026-11-01', endDate: '2026-11-10' }).ok);
   assert.ok(!checkCampaign({ name: 'X', theme: 'Diwali', startDate: '2026-11-10', endDate: '2026-11-01' }).ok);
+  assert.ok(checkCampaign({ name: 'Christmas', label: 'CHRISTMAS SPECIAL', theme: 'Christmas', startDate: '2026-12-08', endDate: '2026-12-31', active: true }).ok);
   assert.ok(!checkCampaign({ name: 'X', theme: 'Holi', startDate: '2026-11-01', endDate: '2026-11-10' }).ok);
 });
 

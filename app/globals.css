@@ -1130,3 +1130,14 @@ body::after {
   .lead-pulse-2 { animation: none; background-color: rgba(239, 68, 68, 0.26); }
   .lead-celebrate, .lead-toast { animation: none; }
 }
+
+/* ───── Christmas offer panels ───── */
+@keyframes xmas-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes xmas-fall { from { transform: translate(0, -8px); } 50% { transform: translate(7px, 55px); } to { transform: translate(-3px, 120px); } }
+.xmas-bulb { animation: xmas-twinkle 2.8s ease-in-out infinite; }
+.xmas-bulb-late { animation-delay: -1.4s; }
+.xmas-flake { position: absolute; top: 0; border-radius: 9999px; background: #fff; opacity: 0.65; animation: xmas-fall linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .xmas-bulb { animation: none; }
+  .xmas-flake { display: none; }
+}

@@ -12,7 +12,7 @@ export const BANK_OFFER_TYPES = [
 ] as const;
 export const EMI_TYPES = ['EMI', 'Non-EMI', 'Loan', 'Not applicable'] as const;
 export const MATCH_TYPES = ['Exact', 'Contains all'] as const;
-export const THEMES = ['Diwali', 'None'] as const;
+export const THEMES = ['Diwali', 'Christmas', 'None'] as const;
 
 export interface StoreOfferData {
   offerId: string;

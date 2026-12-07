@@ -194,7 +194,7 @@ model OfferCampaign {
   name      String
   /// Shown on both offer panels while the campaign is running, e.g. "DIWALI SPECIAL".
   label     String   @default("")
-  /// "Diwali" turns on the festive styling; "None" shows only the label.
+  /// "Diwali" or "Christmas" turns on that festive styling; "None" shows only the label.
   theme     String   @default("None")
   startDate DateTime @map("start_date") @db.Date
   endDate   DateTime @map("end_date") @db.Date

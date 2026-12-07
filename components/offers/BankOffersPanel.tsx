@@ -3,15 +3,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CreditCard } from 'lucide-react';
 import { useOffers } from '@/components/offers/OffersContext';
-import { formatUpdated, OfferLoadError, OfferLoading, OfferMessage, OfferShell } from '@/components/offers/OfferShell';
+import { formatUpdated, OfferLoadError, OfferLoading, OfferMessage, OfferShell, useOfferTheme } from '@/components/offers/OfferShell';
 import { deviceLabel } from '@/components/offers/DeviceSearch';
 import { formatDay } from '@/lib/offers/dates';
 import { BANK_GROUPS, BankGroup, bankFilterCounts, formatInr, groupBankOffers, uniqueTerms } from '@/lib/offers/present';
 
-const chip = (active: boolean, disabled: boolean) =>
+const chip = (active: boolean, disabled: boolean, xmas: boolean) =>
   `rounded-full border px-3 py-1 text-xs font-semibold transition ${
     active
-      ? 'border-blue-600 bg-blue-600 text-white'
+      ? xmas ? 'border-[#16664c] bg-[#16664c] text-white' : 'border-blue-600 bg-blue-600 text-white'
       : disabled
       ? 'cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-600'
       : 'border-gray-200 bg-white text-gray-600 hover:border-blue-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-gray-300'
@@ -21,6 +21,7 @@ export function BankOffersPanel() {
   const { device, load, reload } = useOffers();
   const [filter, setFilter] = useState<BankGroup | 'All'>('All');
   const data = load.status === 'ready' ? load.data : null;
+  const xmas = useOfferTheme() === 'Christmas';
 
   // A filter picked for one device must not silently hide everything for the next.
   useEffect(() => setFilter('All'), [device?.sku]);
@@ -46,13 +47,13 @@ export function BankOffersPanel() {
       ) : (
         <>
           <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter by bank">
-            <button type="button" onClick={() => setFilter('All')} aria-pressed={filter === 'All'} className={chip(filter === 'All', false)}>
+            <button type="button" onClick={() => setFilter('All')} aria-pressed={filter === 'All'} className={chip(filter === 'All', false, xmas)}>
               All
             </button>
             {BANK_GROUPS.map((g) => {
               const n = counts?.[g] ?? 0;
               return (
-                <button key={g} type="button" disabled={n === 0} onClick={() => setFilter(g)} aria-pressed={filter === g} className={chip(filter === g, n === 0)}>
+                <button key={g} type="button" disabled={n === 0} onClick={() => setFilter(g)} aria-pressed={filter === g} className={chip(filter === g, n === 0, xmas)}>
                   {g}
                 </button>
               );
@@ -70,7 +71,7 @@ export function BankOffersPanel() {
                       <div className="flex items-start justify-between gap-3">
                         <p className="min-w-0 text-sm font-bold text-gray-950 dark:text-white">{it.label}</p>
                         {it.amount !== null && s.key !== 'instalment' && s.key !== 'loan' && (
-                          <span className="shrink-0 rounded-xl bg-blue-50 px-2.5 py-1 text-sm font-extrabold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">{formatInr(it.amount)}</span>
+                          <span className={`shrink-0 rounded-xl px-2.5 py-1 text-sm font-extrabold ${xmas ? 'bg-[#fdebed] text-[#a30f26] dark:bg-[#4a1620] dark:text-[#ffc2c9]' : 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'}`}>{formatInr(it.amount)}</span>
                         )}
                       </div>
                       {it.details && <p className="mt-1 whitespace-pre-line text-xs text-gray-600 dark:text-gray-300">{it.details}</p>}

@@ -81,7 +81,7 @@ const BANK_FIELDS: Field[] = [
 const CAMPAIGN_FIELDS: Field[] = [
   { key: 'name', label: 'Campaign name', type: 'text', wide: true },
   { key: 'label', label: 'Panel label', type: 'text', hint: 'Shown on both panels, e.g. DIWALI SPECIAL.' },
-  { key: 'theme', label: 'Theme', type: 'select', options: THEMES, hint: 'Diwali switches on the festive look.' },
+  { key: 'theme', label: 'Theme', type: 'select', options: THEMES, hint: 'Diwali or Christmas switches on that festive look.' },
   { key: 'startDate', label: 'Start date', type: 'date' },
   { key: 'endDate', label: 'End date', type: 'date', hint: 'Both dates are included.' },
   { key: 'active', label: 'Active', type: 'select', options: YES_NO },

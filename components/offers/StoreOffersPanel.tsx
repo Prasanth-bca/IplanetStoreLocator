@@ -4,7 +4,7 @@ import React from 'react';
 import { Tag } from 'lucide-react';
 import { DeviceSearch } from '@/components/offers/DeviceSearch';
 import { useOffers } from '@/components/offers/OffersContext';
-import { OfferLoadError, OfferLoading, OfferMessage, OfferShell } from '@/components/offers/OfferShell';
+import { OfferLoadError, OfferLoading, OfferMessage, OfferShell, useOfferTheme } from '@/components/offers/OfferShell';
 import { formatDay } from '@/lib/offers/dates';
 import { groupStoreOffers, storeValueLabel, uniqueTerms } from '@/lib/offers/present';
 import type { StoreOfferData } from '@/lib/offers/types';
@@ -20,10 +20,11 @@ function validity(o: { validFrom: string | null; validUntil: string | null }): s
 function OfferRow({ o }: { o: StoreOfferData }) {
   const value = storeValueLabel(o);
   const heading = o.tradeIn ?? o.offerType;
+  const xmas = useOfferTheme() === 'Christmas';
   return (
     <li className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-white/80 px-3.5 py-3 dark:border-white/10 dark:bg-zinc-900/50">
       {value && (
-        <span className="shrink-0 rounded-xl bg-amber-100 px-2.5 py-1.5 text-sm font-extrabold leading-tight text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">{value}</span>
+        <span className={`shrink-0 rounded-xl px-2.5 py-1.5 text-sm font-extrabold leading-tight ${xmas ? 'bg-[#fdebed] text-[#a30f26] dark:bg-[#4a1620] dark:text-[#ffc2c9]' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200'}`}>{value}</span>
       )}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold text-gray-950 dark:text-white">{heading}</p>

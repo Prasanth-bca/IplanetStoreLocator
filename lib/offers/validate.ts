@@ -142,7 +142,7 @@ export function checkCampaign(raw: Record<string, unknown>): Checked<CampaignDat
   const name = text(raw.name);
   if (!name) errors.push('Campaign Name is required.');
   const theme = oneOf(THEMES, raw.theme ?? 'None');
-  if (!theme) errors.push('Theme must be Diwali or None.');
+  if (!theme) errors.push('Theme must be Diwali, Christmas or None.');
   const start = isoDate(raw.startDate);
   const end = isoDate(raw.endDate);
   if (!start) errors.push('Start Date is required and must be a real date.');

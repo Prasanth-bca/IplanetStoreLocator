@@ -272,7 +272,7 @@ export function parseOffersWorkbook(buffer: ArrayBuffer | Buffer): ParsedWorkboo
     if (text(data.endDate) && !end) E(`End Date "${text(data.endDate)}" is not a real date.`);
     if (start && end && end < start) E('End Date is before Start Date.');
     const theme = text(data.theme) === '' ? 'None' : oneOf(THEMES, data.theme);
-    if (!theme) E(`Theme must be Diwali or None, not "${text(data.theme)}".`);
+    if (!theme) E(`Theme must be Diwali, Christmas or None, not "${text(data.theme)}".`);
     const active = text(data.active) === '' ? true : yesNo(data.active);
     if (active === undefined) E('Active must be Yes or No.');
     if (bad) return;

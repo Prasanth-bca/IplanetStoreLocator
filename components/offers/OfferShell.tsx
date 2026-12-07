@@ -3,6 +3,7 @@
 import React from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { useOffers } from '@/components/offers/OffersContext';
+import { ChristmasHeader } from '@/components/offers/Christmas';
 
 /** A small oil lamp. Decoration only, hidden from screen readers. */
 export function DiyaIcon({ className = '' }: { className?: string }) {
@@ -25,21 +26,49 @@ function Sparkle({ className = '' }: { className?: string }) {
   );
 }
 
+/** The theme of the campaign running today ("Diwali", "Christmas", "None"), or null when none is running. */
+export function useOfferTheme(): string | null {
+  const { load } = useOffers();
+  return load.status === 'ready' ? load.data.campaign?.theme ?? null : null;
+}
+
 /**
- * Frame shared by the Store Offers and Bank Offers panels. The festive look (gold border, warm glow, lamp and
- * sparkles) and the label appear only while a campaign is running; afterwards this is a plain panel again.
+ * Frame shared by the Store Offers and Bank Offers panels. A festive look (Diwali: gold border, lamp and sparkles;
+ * Christmas: pine header with lights and snow) and the label appear only while a campaign is running; afterwards
+ * this is a plain panel again.
  */
 export function OfferShell({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
   const { load } = useOffers();
   const campaign = load.status === 'ready' ? load.data.campaign : null;
   const festive = campaign?.theme === 'Diwali';
+  const xmas = campaign?.theme === 'Christmas';
   const label = campaign?.label || null;
+
+  const heading = (
+    <div className={`flex flex-wrap items-center gap-2 ${xmas ? '' : 'mb-3 pr-16'}`}>
+      <h2 className={`flex items-center gap-2 text-base font-extrabold tracking-tight ${xmas ? 'text-white' : 'text-gray-950 dark:text-white'}`}>
+        <span className={xmas ? 'text-[#ffd36b]' : festive ? 'text-amber-600 dark:text-amber-400' : 'text-blue-600 dark:text-blue-400'}>{icon}</span>
+        {title}
+      </h2>
+      {label && (
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-widest ${
+            xmas ? 'bg-[#ffd36b] text-[#0b3b2d] shadow-sm' : festive ? 'bg-amber-500 text-white shadow-sm' : 'bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-gray-300'
+          }`}
+        >
+          {label}
+        </span>
+      )}
+    </div>
+  );
 
   return (
     <section
       aria-label={title}
       className={`relative overflow-hidden rounded-3xl border p-5 transition-colors ${
-        festive
+        xmas
+          ? 'border-[#16664c]/40 dark:border-[#3f9c7c]/40 bg-white dark:bg-pal-card-dark shadow-[0_10px_30px_-14px_rgba(11,59,45,0.55)]'
+          : festive
           ? 'border-amber-300/80 dark:border-amber-600/50 bg-gradient-to-br from-amber-50 via-white to-orange-50 dark:from-amber-950/40 dark:via-pal-card-dark dark:to-orange-950/30 shadow-[0_8px_30px_-12px_rgba(217,119,6,0.45)]'
           : 'border-gray-200/80 dark:border-white/10 bg-white dark:bg-pal-card-dark shadow-sm'
       }`}
@@ -54,21 +83,7 @@ export function OfferShell({ title, icon, children }: { title: string; icon: Rea
       )}
 
       <div className="relative">
-        <div className="mb-3 flex flex-wrap items-center gap-2 pr-16">
-          <h2 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-gray-950 dark:text-white">
-            <span className={festive ? 'text-amber-600 dark:text-amber-400' : 'text-blue-600 dark:text-blue-400'}>{icon}</span>
-            {title}
-          </h2>
-          {label && (
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-widest ${
-                festive ? 'bg-amber-500 text-white shadow-sm' : 'bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-gray-300'
-              }`}
-            >
-              {label}
-            </span>
-          )}
-        </div>
+        {xmas ? <ChristmasHeader>{heading}</ChristmasHeader> : heading}
         {children}
       </div>
     </section>
