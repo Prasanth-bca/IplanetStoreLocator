@@ -18,6 +18,10 @@ interface Alert {
 }
 
 const COMPACT_AFTER_MS = 12_000;
+/** Alert ids already handled in this browser tab, so a refresh does not repeat the same browser alert. */
+const NOTIFIED_KEY = 'lead-alerts-notified';
+type Perm = NotificationPermission | 'unsupported';
+const canNotify = () => typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted';
 
 /**
  * Reminder pop-ups for a signed-in STORE or Service Centre login, on every page. The server decides what is due (from each lead's
@@ -30,19 +34,48 @@ export function LeadAlerts() {
   const [serverNow, setServerNow] = useState<string | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const busy = useRef(false);
+  const notified = useRef<Set<string>>(new Set());
+  const [perm, setPerm] = useState<Perm | null>(null);
   // When each alert was first shown: after a few seconds it shrinks to one line so it never blocks the page.
   const seen = useRef<Map<string, number>>(new Map());
   const clock = useServerClock(serverNow);
 
+  const showBrowserAlert = (a: Alert) => {
+    try {
+      const n = new Notification(a.level === 2 ? `Lead pending 40+ min: ${a.customerName}` : `Lead awaiting response: ${a.customerName}`, {
+        body: `${a.requirement} · received ${fmtDateTime(a.assignedAt)}`,
+        tag: a.id,
+        requireInteraction: a.level === 2,
+      });
+      n.onclick = () => {
+        window.focus();
+        window.location.assign(`/store-leads?lead=${a.leadId}`);
+        n.close();
+      };
+    } catch {
+      /* some browsers only allow alerts from an installed app; the pop-up on the page still works */
+    }
+  };
+
   const load = useCallback(async () => {
-    if (busy.current || document.visibilityState !== 'visible') return;
+    // A hidden tab keeps polling only when browser alerts are on, so a reminder can still reach the person.
+    if (busy.current || (document.visibilityState !== 'visible' && !canNotify())) return;
     busy.current = true;
     try {
       const res = await fetch('/api/lead-alerts');
       if (!res.ok) return;
       const b = await res.json();
       for (const a of (b.alerts ?? []) as Alert[]) if (!seen.current.has(a.id)) seen.current.set(a.id, Date.now());
-      setAlerts(b.alerts ?? []);
+      const list = (b.alerts ?? []) as Alert[];
+      // Each reminder alert gets one browser alert, and only if the person is not looking at the page right now.
+      const away = document.hidden || !document.hasFocus();
+      for (const a of list) {
+        if (notified.current.has(a.id) || !canNotify()) continue; // without permission, leave it for a later load
+        notified.current.add(a.id);
+        if (away) showBrowserAlert(a);
+      }
+      try { sessionStorage.setItem(NOTIFIED_KEY, JSON.stringify(Array.from(notified.current).slice(-200))); } catch { /* private mode */ }
+      setAlerts(list);
       setServerNow(b.serverNow ?? null);
     } catch {
       /* offline: try again on the next beat */
@@ -53,6 +86,11 @@ export function LeadAlerts() {
 
   const [, setTick] = useState(0);
   const isStore = user?.role === 'STORE' || user?.role === 'SERVICE';
+  // Read once per tab, before the first load, so alerts already handled before a refresh are not repeated.
+  useEffect(() => {
+    setPerm('Notification' in window ? Notification.permission : 'unsupported');
+    try { notified.current = new Set(JSON.parse(sessionStorage.getItem(NOTIFIED_KEY) || '[]')); } catch { /* ignore */ }
+  }, []);
   useEffect(() => {
     if (!isStore) return;
     const t = setInterval(() => setTick((n) => n + 1), 4000);
@@ -70,6 +108,17 @@ export function LeadAlerts() {
     };
   }, [isStore, load]);
 
+  /** Asks the browser for permission. Must be started by a click, which the button does. */
+  const enableBrowserAlerts = async () => {
+    try {
+      const answer = await Notification.requestPermission();
+      setPerm(answer);
+      if (answer === 'granted') load();
+    } catch {
+      setPerm('unsupported');
+    }
+  };
+
   const dismiss = (a: Alert) => {
     setHidden((h) => new Set(h).add(a.id));
     fetch('/api/lead-alerts/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: a.ids }) }).catch(() => {});
@@ -77,10 +126,16 @@ export function LeadAlerts() {
 
   if (!isStore) return null;
   const shown = alerts.filter((a) => !hidden.has(a.id)).sort((a, b) => b.level - a.level || a.assignedAt.localeCompare(b.assignedAt));
-  if (shown.length === 0) return null;
+  const enableButton = perm === 'default' ? (
+    <button type="button" onClick={enableBrowserAlerts} className="fixed bottom-4 left-4 z-[100] inline-flex items-center gap-1.5 rounded-xl bg-gray-900 px-3.5 py-2 text-xs font-bold text-white shadow-lg hover:bg-gray-800">
+      <BellRing className="h-3.5 w-3.5" /> Turn on browser alerts
+    </button>
+  ) : null;
+  if (shown.length === 0) return enableButton;
   const nowMs = clock().getTime();
 
   return (
+    <>
     <div aria-live="assertive" className="fixed right-3 top-[76px] z-[100] flex w-[min(94vw,360px)] flex-col gap-1.5">
       {shown.slice(0, 3).map((a) => {
         const waited = Math.max(a.minutesWaiting, Math.floor((nowMs - new Date(a.assignedAt).getTime()) / 60000));
@@ -116,5 +171,7 @@ export function LeadAlerts() {
       })}
       {shown.length > 3 && <p className="rounded-xl bg-gray-900/85 px-3 py-1.5 text-center text-xs font-semibold text-white">+{shown.length - 3} more waiting. Open Received Leads.</p>}
     </div>
+    {enableButton}
+    </>
   );
 }
