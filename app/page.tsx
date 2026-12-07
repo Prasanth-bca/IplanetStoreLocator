@@ -4,7 +4,7 @@ import { BrandMark } from '@/components/BrandMark';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, KeyRound, LogOut, MapPin, MessageCircle, Package, Settings, Tag, Users, type LucideIcon, Bot, NotebookPen, Share2, Inbox, TrendingDown } from 'lucide-react';
+import { ArrowRight, KeyRound, LogOut, MapPin, MessageCircle, Package, Settings, Tag, Users, type LucideIcon, Bot, NotebookPen, Share2, Inbox, TrendingDown, LayoutDashboard } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useCurrentUser, resetCurrentUser } from '@/lib/useCurrentUser';
 import { ROLE_LABEL, type Role } from '@/lib/access';
@@ -94,6 +94,30 @@ const TOOLS: Destination[] = [
     tint: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400',
   },
   {
+    roles: ['SERVICE'],
+    href: '/care-dashboard',
+    title: 'Centre dashboard',
+    description: 'Leads you and your Service Centre shared and received, what converted and what is still pending.',
+    Icon: LayoutDashboard,
+    tint: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400',
+  },
+  {
+    roles: ['SERVICE'],
+    href: '/share-lead',
+    title: 'Share a lead',
+    description: 'Send a customer straight to another Service Centre, and follow what happened.',
+    Icon: Share2,
+    tint: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400',
+  },
+  {
+    roles: ['SERVICE'],
+    href: '/store-leads',
+    title: 'Received Leads',
+    description: 'Customer leads sent to your Service Centre. Respond, record follow-ups and close.',
+    Icon: Inbox,
+    tint: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400',
+  },
+  {
     roles: ['STORE'],
     href: '/store-leads',
     title: 'Received Leads',
@@ -104,8 +128,8 @@ const TOOLS: Destination[] = [
   {
     roles: ['ADMIN'],
     href: '/admin/store-leads',
-    title: 'Store leads',
-    description: 'Every lead shared with a store: response times, follow-ups, conversions and reminders.',
+    title: 'Store and centre leads',
+    description: 'Every lead shared with a store or Service Centre: response times, follow-ups, conversions and reminders.',
     Icon: Inbox,
     tint: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400',
   },
@@ -113,7 +137,7 @@ const TOOLS: Destination[] = [
     roles: ['ADMIN'],
     href: '/admin/store-accounts',
     title: 'Store accounts',
-    description: 'Create a login for each retail store so it can receive and work its own leads.',
+    description: 'Create a login for each retail store and Service Centre so it can receive and work its own leads.',
     Icon: KeyRound,
     tint: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400',
   },

@@ -18,7 +18,9 @@ interface UserRow {
   lastLoginAt: string | null;
   createdAt: string;
   leadCount: number;
+  centre: { posCode: string; centreName: string; isManager: boolean } | null;
 }
+interface CentreOpt { posCode: string; storeName: string; city: string }
 
 type Dialog =
   | { kind: 'create' }
@@ -47,6 +49,8 @@ const ROLES_ORDER: Role[] = ['ADMIN', 'SALES', 'SERVICE', 'STORE'];
 export default function UsersAdminPage() {
   const { user: me } = useCurrentUser();
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [centres, setCentres] = useState<CentreOpt[]>([]);
+  const [centresReady, setCentresReady] = useState(true);
   const [roleFilter, setRoleFilter] = useState<'ALL' | Role>('ALL');
   const [loading, setLoading] = useState(true);
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -58,6 +62,8 @@ export default function UsersAdminPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not load users');
       setUsers(data.users);
+      setCentres(data.centres ?? []);
+      setCentresReady(data.centresReady !== false);
     } catch (e) {
       setToast({ ok: false, text: e instanceof Error ? e.message : 'Could not load users' });
     } finally {
@@ -111,7 +117,7 @@ export default function UsersAdminPage() {
         <div className="rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-100 dark:border-sky-900/50 px-4 py-3 text-sm text-sky-900 dark:text-sky-200 flex gap-2.5">
           <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0" />
           <p>
-            <strong>Admins</strong> can use everything. <strong>CEC users</strong> can use the Store Finder, view Stock and Products, and see only their own passed leads. <strong>Service users</strong> can use the same tools except passing or sharing leads.
+            <strong>Admins</strong> can use everything. <strong>CEC users</strong> can use the Store Finder, view Stock and Products, and see only their own passed leads. <strong>Service users</strong> belong to a Service Centre: they use the same tools, and share and receive Service Centre leads (not retail ones). A centre can have several users; a <strong>centre manager</strong> also sees the whole team’s numbers.
           </p>
         </div>
 
@@ -159,6 +165,7 @@ export default function UsersAdminPage() {
                         {u.name} {isMe && <span className="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 align-middle">You</span>}
                       </div>
                       <div className="text-xs font-mono text-gray-500 truncate">{u.username}</div>
+                      {u.role === 'SERVICE' && <div className={`text-[11px] truncate ${u.centre ? 'text-gray-500' : 'font-bold text-amber-600'}`}>{u.centre ? `${u.centre.posCode} · ${u.centre.centreName}${u.centre.isManager ? ' · Manager' : ''}` : 'Not linked to a Service Centre'}</div>}
                     </div>
                     <div className="flex items-center gap-2">
                       <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${u.role === 'ADMIN' ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-900/60' : 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-zinc-700'}`}>
@@ -205,7 +212,9 @@ export default function UsersAdminPage() {
         )}
       </main>
 
-      {dialog && <UserDialog dialog={dialog} me={me?.id} onClose={() => setDialog(null)} onChanged={async (next, message) => { setDialog(next); if (message) setToast({ ok: true, text: message }); await load(); }} />}
+      {/* The whole dialog (its <form> included) is rendered on the page body. Never portal only the inside of a form:
+          the submit button would then belong to no form and clicking it would do nothing. */}
+      {dialog && typeof document !== 'undefined' && createPortal(<UserDialog dialog={dialog} me={me?.id} centres={centres} centresReady={centresReady} onClose={() => setDialog(null)} onChanged={async (next, message) => { setDialog(next); if (message) setToast({ ok: true, text: message }); await load(); }} />, document.body)}
 
       {toast && (
         <div role="status" className={`fixed top-20 right-4 z-[60] max-w-sm flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold shadow-xl ${toast.ok ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}`}>
@@ -230,7 +239,7 @@ export default function UsersAdminPage() {
   }
 }
 
-function UserDialog({ dialog, me, onClose, onChanged }: { dialog: Dialog; me?: string; onClose: () => void; onChanged: (next: Dialog | null, message?: string) => Promise<void> }) {
+function UserDialog({ dialog, me, centres, centresReady, onClose, onChanged }: { dialog: Dialog; me?: string; centres: CentreOpt[]; centresReady: boolean; onClose: () => void; onChanged: (next: Dialog | null, message?: string) => Promise<void> }) {
   const [name, setName] = useState(dialog.kind === 'edit' ? dialog.user.name : '');
   const [username, setUsername] = useState('');
   const [role, setRole] = useState<Role>(dialog.kind === 'edit' ? dialog.user.role : 'SALES');
@@ -239,6 +248,8 @@ function UserDialog({ dialog, me, onClose, onChanged }: { dialog: Dialog; me?: s
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [confirmText, setConfirmText] = useState('');
+  const [centrePosCode, setCentrePosCode] = useState(dialog.kind === 'edit' ? dialog.user.centre?.posCode ?? '' : '');
+  const [isManager, setIsManager] = useState(dialog.kind === 'edit' ? !!dialog.user.centre?.isManager : false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onClose();
@@ -263,7 +274,6 @@ function UserDialog({ dialog, me, onClose, onChanged }: { dialog: Dialog; me?: s
   }
 
   const shell = (title: string, body: React.ReactNode, footer: React.ReactNode) => (
-    <>{typeof document !== 'undefined' && createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] sm:p-4 animate-fadeIn" onClick={() => !busy && onClose()} role="dialog" aria-modal="true" aria-label={title}>
       <div onClick={e => e.stopPropagation()} className="bg-white dark:bg-pal-card-dark w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-gray-200 dark:border-white/10 shadow-2xl animate-fadeInUp">
         <div className="flex items-center justify-between px-5 pt-5">
@@ -273,8 +283,7 @@ function UserDialog({ dialog, me, onClose, onChanged }: { dialog: Dialog; me?: s
         <div className="p-5 space-y-4">{body}</div>
         <div className="px-5 pb-5 flex justify-end gap-2">{footer}</div>
       </div>
-    </div>,
-    document.body)}</>
+    </div>
   );
   const cancel = <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-gray-200">Cancel</button>;
   const primary = (label: string, disabled = false, danger = false) => (
@@ -295,6 +304,22 @@ function UserDialog({ dialog, me, onClose, onChanged }: { dialog: Dialog; me?: s
     </label>
   );
 
+  const centreFields = role === 'SERVICE' && (
+    <>
+      <label className="block"><span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Service Centre</span>
+        <select value={centrePosCode} onChange={e => setCentrePosCode(e.target.value)} className={`${field} mt-1`}>
+          <option value="">Choose the centre this person works at</option>
+          {centres.map(c => <option key={c.posCode} value={c.posCode}>{c.city} · {c.posCode} · {c.storeName}</option>)}
+        </select>
+        {!centresReady && <span className="text-[11px] font-semibold text-amber-600">Service Centre tables are missing. Run prisma/manual/care_accounts.sql first.</span>}
+      </label>
+      <label className="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-300">
+        <input type="checkbox" checked={isManager} onChange={e => setIsManager(e.target.checked)} /> Centre manager (sees the whole team’s leads and numbers)
+      </label>
+    </>
+  );
+  const centreBody = role === 'SERVICE' ? { centrePosCode, isManager } : {};
+
   if (dialog.kind === 'credentials') {
     const text = `Username: ${dialog.username}\nPassword: ${dialog.password}`;
     return shell(
@@ -314,7 +339,7 @@ function UserDialog({ dialog, me, onClose, onChanged }: { dialog: Dialog; me?: s
 
   if (dialog.kind === 'create') {
     return (
-      <form onSubmit={async e => { e.preventDefault(); const d = await call('/api/admin/users', 'POST', { name, username, role, password }); if (d) await onChanged({ kind: 'credentials', username: d.user.username, password, name: d.user.name, reset: false }); }}>
+      <form onSubmit={async e => { e.preventDefault(); const d = await call('/api/admin/users', 'POST', { name, username, role, password, ...centreBody }); if (d) await onChanged({ kind: 'credentials', username: d.user.username, password, name: d.user.name, reset: false }); }}>
         {shell('Add user',
           <>
             <label className="block"><span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Full name</span><input autoFocus value={name} onChange={e => setName(e.target.value)} maxLength={80} className={`${field} mt-1`} /></label>
@@ -322,10 +347,11 @@ function UserDialog({ dialog, me, onClose, onChanged }: { dialog: Dialog; me?: s
             <label className="block"><span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Role</span>
               <select value={role} onChange={e => setRole(e.target.value as Role)} className={`${field} mt-1`}>{ASSIGNABLE_ROLES.map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
             </label>
+            {centreFields}
             {passwordField}
             {err}
           </>,
-          <>{cancel}{primary('Create user', !name.trim() || !username.trim() || password.length < PASSWORD_MIN)}</>
+          <>{cancel}{primary('Create user', !name.trim() || !username.trim() || password.length < PASSWORD_MIN || (role === 'SERVICE' && !centrePosCode))}</>
         )}
       </form>
     );
@@ -336,7 +362,7 @@ function UserDialog({ dialog, me, onClose, onChanged }: { dialog: Dialog; me?: s
     const isMe = u.id === me;
     const roleChanged = role !== u.role;
     return (
-      <form onSubmit={async e => { e.preventDefault(); const d = await call(`/api/admin/users/${u.id}`, 'PATCH', { name, ...(roleChanged ? { role } : {}) }); if (d) await onChanged(null, `Saved ${name.trim()}.`); }}>
+      <form onSubmit={async e => { e.preventDefault(); const d = await call(`/api/admin/users/${u.id}`, 'PATCH', { name, ...(roleChanged ? { role } : {}), ...centreBody }); if (d) await onChanged(null, `Saved ${name.trim()}.`); }}>
         {shell(`Edit ${u.name}`,
           <>
             <label className="block"><span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Full name</span><input autoFocus value={name} onChange={e => setName(e.target.value)} maxLength={80} className={`${field} mt-1`} /></label>
@@ -345,10 +371,12 @@ function UserDialog({ dialog, me, onClose, onChanged }: { dialog: Dialog; me?: s
               {isMe && <span className="text-[11px] text-gray-400">You can’t change your own role.</span>}
               {u.role === 'STORE' && <span className="text-[11px] text-gray-400">A store login keeps its role. Manage store logins from Store accounts.</span>}
             </label>
+            {centreFields}
+            {role === 'SERVICE' && u.centre && centrePosCode !== u.centre.posCode && <p className="text-xs text-amber-700 dark:text-amber-300">Moving {u.name} to another centre signs them out. Leads already shared or received stay with the old centre.</p>}
             {roleChanged && <p className="text-xs text-amber-700 dark:text-amber-300">Changing the role signs {u.name} out of all their sessions.</p>}
             {err}
           </>,
-          <>{cancel}{primary('Save changes', !name.trim())}</>
+          <>{cancel}{primary('Save changes', !name.trim() || (role === 'SERVICE' && !centrePosCode))}</>
         )}
       </form>
     );

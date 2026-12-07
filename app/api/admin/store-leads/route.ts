@@ -3,13 +3,16 @@ import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth';
 import { reminderLevel, statusOf, summarise, summariseBy, minutesWaiting } from '@/lib/storeLeads/rules';
 import { ensureReminders, MAX_ROWS, MISSING_MSG, rangeFrom, serializeLead, tableMissing, withLast } from '@/lib/storeLeads/server';
+import { parseCategory } from '@/lib/care/rules';
+import { CARE_MISSING_MSG, careReport, categoryPosCodes, toCareLeads } from '@/lib/care/server';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Admin: every store lead for a day or month (?date= / ?month= / ?all=1), with optional ?posCode= ?userId= ?status=,
- * consolidated numbers overall, per store and per sales user, who is waiting beyond 20 and 40 minutes (right now, any date),
- * and the reminder history.
+ * Admin: the leads of one category (?category=Retail, the default, or Care) for a day, month or range
+ * (?date= / ?month= / ?from=&to= / ?all=1), with optional ?posCode= ?userId= ?status=, consolidated numbers overall,
+ * per store and per sharer, who is waiting beyond 20 and 40 minutes (right now, any date), and the reminder history.
+ * For Care it also returns the centre-by-centre and user-by-user figures under `care`.
  */
 export async function GET(request: NextRequest) {
   const auth = await requireRole(request, 'ADMIN');
@@ -18,16 +21,20 @@ export async function GET(request: NextRequest) {
   const range = rangeFrom(sp);
   if (!range) return NextResponse.json({ error: 'Use date=YYYY-MM-DD or month=YYYY-MM' }, { status: 400 });
 
+  const category = parseCategory(sp.get('category'));
   try {
     await ensureReminders().catch(() => 0);
     const now = new Date();
     const posCode = sp.get('posCode')?.trim();
     const userId = sp.get('userId')?.trim();
+    const ofCategory = { posCode: await categoryPosCodes(category) };
+    const onePos = posCode ? { posCode: { equals: posCode, mode: 'insensitive' as const } } : {};
     const rows = await prisma.storeLead.findMany({
       where: {
         assignedAt: { gte: range.start, lt: range.end },
-        ...(posCode ? { posCode: { equals: posCode, mode: 'insensitive' as const } } : {}),
-        ...(userId ? { sharedById: userId } : {}),
+        AND: [ofCategory, onePos],
+        // A Service user both shares and works leads, so for Care a person filter covers either.
+        ...(userId ? (category === 'Care' ? { OR: [{ sharedById: userId }, { activities: { some: { byUserId: userId, kind: { not: 'ASSIGNED' } } } }] } : { sharedById: userId }) : {}),
       },
       include: withLast,
       orderBy: { assignedAt: 'desc' },
@@ -40,24 +47,32 @@ export async function GET(request: NextRequest) {
 
     // Waiting RIGHT NOW (any date), because an unanswered lead matters whenever it was shared.
     const waiting = await prisma.storeLead.findMany({
-      where: { firstResponseAt: null, conversion: null },
+      where: { firstResponseAt: null, conversion: null, ...ofCategory },
       select: { id: true, posCode: true, storeName: true, customerName: true, assignedAt: true, firstResponseAt: true, conversion: true },
       orderBy: { assignedAt: 'asc' },
       take: 500,
     });
 
     const [stores, sales, notes] = await Promise.all([
-      prisma.storeLead.groupBy({ by: ['posCode', 'storeName'], _count: { _all: true }, orderBy: { posCode: 'asc' } }),
-      prisma.storeLead.groupBy({ by: ['sharedById', 'sharedByName'], _count: { _all: true }, orderBy: { sharedByName: 'asc' } }),
+      prisma.storeLead.groupBy({ by: ['posCode', 'storeName'], where: ofCategory, _count: { _all: true }, orderBy: { posCode: 'asc' } }),
+      prisma.storeLead.groupBy({ by: ['sharedById', 'sharedByName'], where: ofCategory, _count: { _all: true }, orderBy: { sharedByName: 'asc' } }),
       prisma.leadNotification.findMany({
-        where: { dueAt: { gte: range.start, lt: range.end }, ...(posCode ? { posCode: { equals: posCode, mode: 'insensitive' as const } } : {}) },
+        where: { dueAt: { gte: range.start, lt: range.end }, AND: [ofCategory, onePos] },
         include: { storeLead: { select: { customerName: true, requirement: true, storeName: true, firstResponseAt: true, assignedAt: true } } },
         orderBy: { dueAt: 'desc' },
         take: 300,
       }),
     ]);
 
+    let care: Awaited<ReturnType<typeof careReport>> | null = null;
+    if (category === 'Care') {
+      const period = await prisma.storeLead.findMany({ where: { assignedAt: { gte: range.start, lt: range.end }, ...ofCategory }, select: { id: true, posCode: true, sharedById: true, conversion: true }, orderBy: { assignedAt: 'desc' }, take: MAX_ROWS });
+      care = await careReport(await toCareLeads(period), posCode, userId);
+    }
+
     return NextResponse.json({
+      category,
+      care,
       serverNow: now.toISOString(),
       range: range.label,
       total: leads.length,
@@ -71,7 +86,7 @@ export async function GET(request: NextRequest) {
         over40: waiting.filter((w) => reminderLevel(w, now) >= 2).length,
         leads: waiting.filter((w) => reminderLevel(w, now) >= 1).slice(0, 50).map((w) => ({ id: w.id, posCode: w.posCode, storeName: w.storeName, customerName: w.customerName, minutes: minutesWaiting(w.assignedAt, now), level: reminderLevel(w, now) })),
       },
-      filters: { stores: stores.map((s) => ({ posCode: s.posCode, label: `${s.posCode} · ${s.storeName}`, count: s._count._all })), sales: sales.filter((s) => s.sharedById).map((s) => ({ id: s.sharedById as string, label: s.sharedByName, count: s._count._all })) },
+      filters: care?.filters ?? { stores: stores.map((s) => ({ posCode: s.posCode, label: `${s.posCode} · ${s.storeName}`, count: s._count._all })), sales: sales.filter((s) => s.sharedById).map((s) => ({ id: s.sharedById as string, label: s.sharedByName, count: s._count._all })) },
       notifications: notes.map((n) => ({
         id: n.id, kind: n.kind, posCode: n.posCode, storeName: n.storeLead.storeName, customerName: n.storeLead.customerName, requirement: n.storeLead.requirement,
         dueAt: n.dueAt.toISOString(), createdAt: n.createdAt.toISOString(), readAt: n.readAt?.toISOString() ?? null, readByName: n.readByName,
@@ -80,7 +95,7 @@ export async function GET(request: NextRequest) {
       leads: leads.map((l) => serializeLead(l, now, 'admin')),
     });
   } catch (error) {
-    if (tableMissing(error)) return NextResponse.json({ error: MISSING_MSG, tableMissing: true }, { status: 503 });
+    if (tableMissing(error)) return NextResponse.json({ error: category === 'Care' ? CARE_MISSING_MSG : MISSING_MSG, tableMissing: true }, { status: 503 });
     console.error('GET /api/admin/store-leads error:', (error as Error)?.message);
     return NextResponse.json({ error: 'The store leads could not be loaded.' }, { status: 500 });
   }

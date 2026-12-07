@@ -155,6 +155,7 @@ model User {
   billingNotes BillingNote[]
   storeAccount StoreAccount?
   sharedLeads  StoreLead[]
+  careAccount  CareAccount?
 
   @@map("users")
 }
@@ -401,12 +402,41 @@ model StoreLead {
 
   activities      LeadActivity[]
   notifications   LeadNotification[]
+  careSource      CareLeadSource?
 
   @@index([posCode, assignedAt])
   @@index([sharedById, assignedAt])
   @@index([firstResponseAt, assignedAt])
   @@index([conversion])
   @@map("store_leads")
+}
+
+/// A Service user's Care / Service Centre. Unlike store accounts, one centre may have several users (one row each).
+model CareAccount {
+  id         String   @id @default(cuid())
+  userId     String   @unique @map("user_id")
+  /// The centre's POS code (stores.pos_code, category "Care").
+  posCode    String   @map("pos_code")
+  centreName String   @map("centre_name")
+  /// A centre manager also sees the leads shared by everyone at the centre, and each team member's numbers.
+  isManager  Boolean  @default(false) @map("is_manager")
+  createdAt  DateTime @default(now()) @map("created_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([posCode])
+  @@map("care_accounts")
+}
+
+/// Which Service Centre a Care lead was shared FROM, fixed at the time of sharing (a user may move centres later).
+/// The destination is on the lead itself (store_leads.pos_code).
+model CareLeadSource {
+  storeLeadId String    @id @map("store_lead_id")
+  fromPosCode String    @map("from_pos_code")
+  fromName    String    @map("from_name")
+  storeLead   StoreLead @relation(fields: [storeLeadId], references: [id], onDelete: Cascade)
+
+  @@index([fromPosCode])
+  @@map("care_lead_sources")
 }
 
 /// The follow-up history of a lead: every remark and status change, kept in full (never overwritten).

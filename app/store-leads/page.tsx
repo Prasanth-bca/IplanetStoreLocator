@@ -14,7 +14,7 @@ import { todayInIndia } from '@/lib/storeLeads/clientDates';
 
 interface Listing {
   serverNow: string;
-  range: { type: 'day' | 'month'; value: string };
+  range: { type: 'day' | 'month' | 'range'; value: string };
   posCode: string;
   store: { posCode: string; storeName: string; city: string } | null;
   total: number;
@@ -41,6 +41,7 @@ export default function ReceivedLeadsPage() {
   const [confetti, setConfetti] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const now = useServerClock(data?.serverNow ?? null);
+  const care = user?.role === 'SERVICE';
 
   const load = useCallback(async () => {
     try {
@@ -115,6 +116,8 @@ export default function ReceivedLeadsPage() {
                 <BellRing className="h-3.5 w-3.5" /> {p.total} awaiting response
               </span>
             )}
+            {care && <Link href="/care-dashboard" className="rounded-xl bg-gray-100 px-3 py-2 text-xs font-semibold text-gray-700 hover:text-blue-600 dark:bg-zinc-800 dark:text-gray-200">Dashboard</Link>}
+            {care && <Link href="/share-lead" className="rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700">Share a lead</Link>}
             <Link href="/" aria-label="Home" title="Home" className="rounded-xl bg-gray-100 p-2 text-gray-600 hover:text-blue-600 dark:bg-zinc-800 dark:text-gray-300"><Home className="h-4 w-4" /></Link>
             <button type="button" onClick={logout} disabled={leaving} className="inline-flex items-center gap-1.5 rounded-xl bg-gray-100 px-3 py-2 text-xs font-semibold text-gray-700 hover:text-red-600 dark:bg-zinc-800 dark:text-gray-200"><LogOut className="h-3.5 w-3.5" /><span className="hidden sm:inline">Logout</span></button>
             <ThemeToggle />
@@ -153,7 +156,7 @@ export default function ReceivedLeadsPage() {
 
             <section className="space-y-3 rounded-3xl border border-gray-200/80 bg-white p-4 dark:border-white/10 dark:bg-pal-card-dark">
               <div className="flex flex-wrap items-center gap-3">
-                <PeriodPicker value={period} onChange={setPeriod} today={today} />
+                <PeriodPicker value={period} onChange={setPeriod} today={today} allowRange />
                 <div className="relative min-w-[200px] flex-1">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                   <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, number or product" aria-label="Search leads" className={`${fieldCls} pl-9`} />
@@ -171,12 +174,12 @@ export default function ReceivedLeadsPage() {
               <div className="rounded-3xl border border-dashed border-gray-300 bg-white/60 px-4 py-14 text-center dark:border-white/15 dark:bg-white/5">
                 <Inbox className="mx-auto mb-3 h-8 w-8 text-gray-300" />
                 <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">{q || status ? 'No leads match these filters.' : 'No leads received in this period yet.'}</p>
-                <p className="mt-1 text-xs text-gray-500">New leads from the sales team appear here automatically.</p>
+                <p className="mt-1 text-xs text-gray-500">New leads from {care ? 'other Service Centres' : 'the sales team'} appear here automatically.</p>
               </div>
             ) : (
               <div className="overflow-hidden rounded-3xl border border-gray-200/80 bg-white dark:border-white/10 dark:bg-pal-card-dark">
                 <div className={`hidden gap-3 border-b border-gray-100 px-4 py-2.5 text-[10.5px] font-bold uppercase tracking-wide text-gray-500 dark:border-white/10 md:grid ${GRID}`}>
-                  <span>Customer</span><span>Contact number</span><span>Product requirement</span><span>Received</span><span>Initial remarks</span><span>Follow-up remarks</span><span>Status</span><span className="w-20" />
+                  <span>Customer</span><span>Contact number</span><span>{care ? 'Service / product' : 'Product requirement'}</span><span>Received</span><span>Initial remarks</span><span>Follow-up remarks</span><span>Status</span><span className="w-20" />
                 </div>
                 <ul className="divide-y divide-gray-100 dark:divide-white/5">
                   {rows.map((l) => {

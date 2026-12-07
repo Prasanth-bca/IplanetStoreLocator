@@ -71,7 +71,9 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       if (isResponse) await tx.leadNotification.updateMany({ where: { storeLeadId: lead.id, readAt: null }, data: { readAt: now, readByName: who } });
       return row;
     });
-    return NextResponse.json({ lead: serializeLead(updated, now, guard.isAdmin ? 'admin' : 'store'), celebrate: becomesClosed, serverNow: now.toISOString() });
+    // The history row is written after the lead is read back, so the new remark is added here.
+    const saved = serializeLead(updated, now, guard.isAdmin ? 'admin' : 'store');
+    return NextResponse.json({ lead: { ...saved, lastRemark: remark || saved.lastRemark }, celebrate: becomesClosed, serverNow: now.toISOString() });
   } catch (error) {
     if (tableMissing(error)) return NextResponse.json({ errors: [MISSING_MSG] }, { status: 503 });
     console.error('PATCH /api/store/leads/[id] error:', (error as Error)?.message);

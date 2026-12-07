@@ -177,7 +177,7 @@ export async function searchStores(options: SearchOptions): Promise<SearchRespon
       ? `https://www.google.com/maps/dir/?api=1&destination=${store.latitude},${store.longitude}`
       : store.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.storeName)}`;
 
-    const howToReach = `Follow navigation towards ${store.area || store.city}. Store is located at ${store.address}${store.landmark ? ', near ' + store.landmark : ''}.`;
+    const howToReach = `Follow navigation towards ${store.area || store.city}. Store is located at ${store.address}.${store.landmark ? ' Landmark: ' + store.landmark.replace(/\.+$/, '') + '.' : ''}`;
 
     finalResults.push({
       store,

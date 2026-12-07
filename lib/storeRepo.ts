@@ -223,3 +223,20 @@ export async function getAllStores(category: StoreCategory = 'Retail'): Promise<
   stores.catch(() => storeCache.delete(category));
   return stores;
 }
+
+/**
+ * Fills in landmarks for Care centres that have none. Writes only the landmark: addresses, coordinates and every
+ * Retail record are left alone, and a landmark that is already there is never replaced.
+ */
+export async function fillCareLandmarks(items: { posCode: string; landmark: string }[]): Promise<number> {
+  let updated = 0;
+  for (const item of items) {
+    const result = await prisma.store.updateMany({
+      where: { posCode: item.posCode, category: 'Care', OR: [{ landmark: null }, { landmark: '' }] },
+      data: { landmark: item.landmark },
+    });
+    updated += result.count;
+  }
+  invalidateStoreCache();
+  return updated;
+}

@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requireUser, SessionUser } from '@/lib/auth';
 import { istDayRange, istMonthRange, todayIST } from '@/lib/leads';
+import { CARE_MISSING_MSG, centreOfUser } from '@/lib/care/server';
 import { FIRST_REMINDER_MIN, isOverdueFollowUp, minutesWaiting, reminderDueAt, reminderLevel, statusOf, STATUS_LABEL } from './rules';
 
 export const tableMissing = (e: unknown) => ['P2021', 'P2022'].includes((e as { code?: string })?.code ?? '');
@@ -27,13 +28,23 @@ export async function storeOfUser(userId: string): Promise<string | null> {
 export type StoreGuard = { ok: true; user: SessionUser; isAdmin: boolean; posCode: string | null } | { ok: false; response: NextResponse };
 
 /**
- * For the routes a store login uses. A STORE person gets their own store's POS code (never taken from the request);
- * an admin gets `null`, meaning "any store". A sales user is refused.
+ * For the routes a receiving login uses. A STORE person gets their own store's POS code and a SERVICE person their own
+ * centre's (never taken from the request); an admin gets `null`, meaning "any". A sales user is refused.
  */
 export async function requireStoreAccess(request: NextRequest): Promise<StoreGuard> {
   const auth = await requireUser(request);
   if (!auth.ok) return auth;
   if (auth.user.role === 'ADMIN') return { ok: true, user: auth.user, isAdmin: true, posCode: null };
+  if (auth.user.role === 'SERVICE') {
+    try {
+      const centre = await centreOfUser(auth.user.id);
+      if (!centre) return { ok: false, response: NextResponse.json({ error: 'This login is not linked to a Service Centre. Ask the admin.' }, { status: 403 }) };
+      return { ok: true, user: auth.user, isAdmin: false, posCode: centre.posCode };
+    } catch (e) {
+      if (tableMissing(e)) return { ok: false, response: NextResponse.json({ error: CARE_MISSING_MSG, tableMissing: true }, { status: 503 }) };
+      throw e;
+    }
+  }
   if (auth.user.role !== 'STORE') return { ok: false, response: NextResponse.json({ error: 'You don’t have permission to do this.' }, { status: 403 }) };
   let posCode: string | null;
   try {
@@ -130,7 +141,14 @@ export const withLast = { activities: { orderBy: { at: 'desc' as const }, take: 
 
 /* ───────────── date range ───────────── */
 
-export function rangeFrom(sp: URLSearchParams): { start: Date; end: Date; label: { type: 'day' | 'month'; value: string } } | null {
+export function rangeFrom(sp: URLSearchParams): { start: Date; end: Date; label: { type: 'day' | 'month' | 'range'; value: string } } | null {
+  const from = sp.get('from');
+  const to = sp.get('to');
+  if (from || to) {
+    const a = from ? istDayRange(from) : null;
+    const b = to ? istDayRange(to) : null;
+    return a && b && a.start <= b.start ? { start: a.start, end: b.end, label: { type: 'range', value: `${from}_to_${to}` } } : null;
+  }
   const month = sp.get('month');
   const date = sp.get('date') ?? (month ? null : null);
   if (month) {
@@ -138,7 +156,8 @@ export function rangeFrom(sp: URLSearchParams): { start: Date; end: Date; label:
     return r ? { ...r, label: { type: 'month', value: month } } : null;
   }
   const day = date ?? todayIST();
-  if (sp.get('all') === '1') return { start: new Date(0), end: new Date(8.64e15), label: { type: 'month', value: 'all' } };
+  // The end must be a date the database accepts (the largest JavaScript date is not).
+  if (sp.get('all') === '1') return { start: new Date(0), end: new Date('9999-01-01T00:00:00Z'), label: { type: 'month', value: 'all' } };
   const r = istDayRange(day);
   return r ? { ...r, label: { type: 'day', value: day } } : null;
 }

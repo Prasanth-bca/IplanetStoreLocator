@@ -66,12 +66,27 @@ const SALES_ALLOWED: Rule[] = [
   { path: '/api/market/refresh', methods: ['POST'] },
 ];
 
+/** Working leads that were received: a store login, and a Service Centre login for its own centre. */
+const RECEIVING: Rule[] = [
+  { path: '/store-leads' },
+  { path: '/api/store/leads' },
+  { path: /^\/api\/store\/leads\/[^/]+$/, methods: ['GET', 'PATCH'] },
+  { path: '/api/lead-alerts' },
+  { path: '/api/lead-alerts/read', methods: ['POST'] },
+];
+
 /**
- * A service user can use everything a sales user can except passing or sharing leads (and the lead histories
- * that go with them).
+ * A service user works at a Service Centre: they use the sales tools, except the retail ways of passing a lead
+ * (and the history that goes with them), and they share and receive Service Centre leads. The share routes only
+ * ever let them send to Care centres, and the receiving routes only show their own centre.
  */
-const LEAD_ONLY_PATHS = new Set(['/my-leads', '/share-lead', '/api/leads', '/api/my/leads', '/api/store-leads', '/api/store-leads/stores']);
-const SERVICE_ALLOWED: Rule[] = SALES_ALLOWED.filter(r => !(typeof r.path === 'string' && LEAD_ONLY_PATHS.has(r.path)));
+const RETAIL_LEAD_PATHS = new Set(['/my-leads', '/api/leads', '/api/my/leads']);
+const SERVICE_ALLOWED: Rule[] = [
+  ...SALES_ALLOWED.filter(r => !(typeof r.path === 'string' && RETAIL_LEAD_PATHS.has(r.path))),
+  ...RECEIVING,
+  { path: '/care-dashboard' },
+  { path: '/api/care/dashboard' },
+];
 
 /**
  * A store login sees only its own store's received leads. Everything else is denied, and the routes
@@ -80,18 +95,14 @@ const SERVICE_ALLOWED: Rule[] = SALES_ALLOWED.filter(r => !(typeof r.path === 's
 const STORE_ALLOWED: Rule[] = [
   // Pages
   { path: '/' },
-  { path: '/store-leads' },
   { path: '/account' },
   // APIs: identity and sign-out
   { path: '/api/me' },
   { path: '/api/me/password', methods: ['POST'] },
   { path: '/api/me/heartbeat', methods: ['POST'] },
   { path: '/api/logout', methods: ['POST'] },
-  // APIs: received leads, follow-up updates and alerts
-  { path: '/api/store/leads' },
-  { path: /^\/api\/store\/leads\/[^/]+$/, methods: ['GET', 'PATCH'] },
-  { path: '/api/lead-alerts' },
-  { path: '/api/lead-alerts/read', methods: ['POST'] },
+  // Received leads, follow-up updates and alerts
+  ...RECEIVING,
   // Market Price & Offers: the routes also check that the admin has switched it on for the role
   { path: '/market' },
   { path: '/api/market/access' },
@@ -129,6 +140,7 @@ export const APP_PAGES: readonly string[] = [
   '/billing-notes',
   '/share-lead',
   '/store-leads',
+  '/care-dashboard',
   '/market',
   '/account',
   '/admin',

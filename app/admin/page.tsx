@@ -9,6 +9,7 @@ import { ArrowLeft, Upload, Plus, Search, Trash2, CheckCircle, AlertTriangle, Lo
 import { PalettePicker } from '@/components/PalettePicker';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { ViewToggle, useViewMode } from '@/components/ViewToggle';
+import { CareLandmarks } from '@/components/admin/CareLandmarks';
 
 interface StoreForm { posCode: string; storeName: string; storeType: string; address: string; area: string; city: string; state: string; pincode: string; landmark: string; latitude: string; longitude: string; phone: string; storeManager: string; openingTime: string; closingTime: string; workingDays: string; googleMapsUrl: string; status: string }
 const EMPTY_STORE: StoreForm = { posCode: '', storeName: '', storeType: 'Retail', address: '', area: '', city: '', state: 'Tamil Nadu', pincode: '', landmark: '', latitude: '', longitude: '', phone: '080-4699-9888', storeManager: '', openingTime: '10:00 AM', closingTime: '09:30 PM', workingDays: 'Monday to Sunday', googleMapsUrl: '', status: 'Active' };
@@ -266,6 +267,8 @@ export default function AdminPage() {
           <div className="flex flex-wrap items-center gap-2">
             <PalettePicker />
             <ThemeToggle />
+
+            {activeCategory === 'Care' && <CareLandmarks onSaved={(message) => { alert(message); fetchStores('Care'); }} />}
 
             <button
               onClick={openAdd}

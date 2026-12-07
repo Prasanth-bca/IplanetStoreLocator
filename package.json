@@ -16,7 +16,8 @@
     "test:chat": "tsx scripts/test_chat.ts",
     "test:billing": "tsx scripts/test_billing.ts",
     "test:storeleads": "tsx scripts/test_storeleads.ts",
-    "test:market": "tsx scripts/test_market.ts"
+    "test:market": "tsx scripts/test_market.ts",
+    "test:care": "tsx scripts/test_care.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -66,28 +66,38 @@ export function VisitText({ value }: { value: string | null }) {
 
 export const conversionText = (v: string | null) => (v && v in CONVERSION_LABEL ? CONVERSION_LABEL[v as Conversion] : '');
 
-/** A period chooser: one day or one whole month, both in India dates. Calls onChange with the query string to use. */
-export function PeriodPicker({ value, onChange, today, allowAll = false }: { value: string; onChange: (query: string) => void; today: string; allowAll?: boolean }) {
-  const mode = value.startsWith('month=') ? 'month' : value === 'all=1' ? 'all' : 'day';
+/** A period chooser: one day, one whole month, or (where allowed) any date range, all in India dates. Calls onChange with the query string to use. */
+export function PeriodPicker({ value, onChange, today, allowAll = false, allowRange = false }: { value: string; onChange: (query: string) => void; today: string; allowAll?: boolean; allowRange?: boolean }) {
+  const mode = value.startsWith('month=') ? 'month' : value.startsWith('from=') ? 'range' : value === 'all=1' ? 'all' : 'day';
+  const range = new URLSearchParams(value);
+  const from = range.get('from') ?? `${today.slice(0, 7)}-01`;
+  const to = range.get('to') ?? today;
   const day = value.startsWith('date=') ? value.slice(5) : today;
   const month = value.startsWith('month=') ? value.slice(6) : today.slice(0, 7);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div role="group" aria-label="Period" className="inline-flex rounded-xl bg-gray-100 p-0.5 dark:bg-zinc-800">
-        {(['day', 'month', ...(allowAll ? ['all'] : [])] as const).map((m) => (
+        {['day', 'month', ...(allowRange ? ['range'] : []), ...(allowAll ? ['all'] : [])].map((m) => (
           <button
             key={m}
             type="button"
             aria-pressed={mode === m}
-            onClick={() => onChange(m === 'day' ? `date=${day}` : m === 'month' ? `month=${month}` : 'all=1')}
+            onClick={() => onChange(m === 'day' ? `date=${day}` : m === 'month' ? `month=${month}` : m === 'range' ? `from=${from}&to=${to}` : 'all=1')}
             className={`rounded-lg px-3 py-1 text-xs font-bold capitalize transition ${mode === m ? 'bg-white text-blue-700 shadow-sm dark:bg-zinc-700 dark:text-blue-300' : 'text-gray-600 dark:text-gray-400'}`}
           >
-            {m === 'all' ? 'All time' : m}
+            {m === 'all' ? 'All time' : m === 'range' ? 'Dates' : m}
           </button>
         ))}
       </div>
-      {mode === 'day' && <input type="date" aria-label="Day" value={day} max={today} onChange={(e) => e.target.value && onChange(`date=${e.target.value}`)} className={`${fieldCls} w-auto`} />}
-      {mode === 'month' && <input type="month" aria-label="Month" value={month} max={today.slice(0, 7)} onChange={(e) => e.target.value && onChange(`month=${e.target.value}`)} className={`${fieldCls} w-auto`} />}
+      {mode === 'day' && <input type="date" aria-label="Day" value={day} max={today} onChange={(e) => e.target.value && onChange(`date=${e.target.value}`)} className={`${fieldCls} !w-auto`} />}
+      {mode === 'month' && <input type="month" aria-label="Month" value={month} max={today.slice(0, 7)} onChange={(e) => e.target.value && onChange(`month=${e.target.value}`)} className={`${fieldCls} !w-auto`} />}
+      {mode === 'range' && (
+        <>
+          <input type="date" aria-label="From date" value={from} max={to} onChange={(e) => e.target.value && onChange(`from=${e.target.value}&to=${to}`)} className={`${fieldCls} !w-auto`} />
+          <span className="text-xs text-gray-500">to</span>
+          <input type="date" aria-label="To date" value={to} min={from} max={today} onChange={(e) => e.target.value && onChange(`from=${from}&to=${e.target.value}`)} className={`${fieldCls} !w-auto`} />
+        </>
+      )}
     </div>
   );
 }
@@ -95,6 +105,7 @@ export function PeriodPicker({ value, onChange, today, allowAll = false }: { val
 export const periodLabel = (range: { type: string; value: string } | null) => {
   if (!range) return '';
   if (range.value === 'all') return 'all time';
+  if (range.type === 'range') return range.value.split('_to_').map(formatDay).join(' to ');
   if (range.type === 'day') return formatDay(range.value);
   const [y, m] = range.value.split('-');
   return new Date(Date.UTC(+y, +m - 1, 1)).toLocaleString('en-IN', { timeZone: 'UTC', month: 'long', year: 'numeric' });

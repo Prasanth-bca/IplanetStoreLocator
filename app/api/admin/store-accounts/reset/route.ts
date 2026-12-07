@@ -24,8 +24,13 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}));
     const posCode = typeof body?.posCode === 'string' ? body.posCode.trim() : '';
     if (!posCode) return NextResponse.json({ error: 'Choose a store.' }, { status: 400 });
-    const account = await prisma.storeAccount.findFirst({ where: { posCode: { equals: posCode, mode: 'insensitive' } }, include: { user: { select: { id: true, username: true } } } });
-    if (!account) return NextResponse.json({ error: 'That store has no login yet.' }, { status: 404 });
+    // A Service Centre can have several logins, so the person is named as well (body.userId).
+    const care = typeof body.userId === 'string' && body.userId.length > 0;
+    const include = { user: { select: { id: true, username: true } } };
+    const centre = care ? await prisma.careAccount.findFirst({ where: { userId: body.userId, posCode: { equals: posCode, mode: 'insensitive' } }, include }) : null;
+    const store = care ? null : await prisma.storeAccount.findFirst({ where: { posCode: { equals: posCode, mode: 'insensitive' } }, include });
+    const account = centre ? { ...centre, storeName: centre.centreName } : store;
+    if (!account) return NextResponse.json({ error: care ? 'That centre login was not found.' : 'That store has no login yet.' }, { status: 404 });
     let password = generatePassword();
     if (typeof body.password === 'string' && body.password.length > 0) {
       const problem = validatePassword(body.password);

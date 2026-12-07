@@ -4,12 +4,14 @@ import { forgetUser, hashPassword, requireRole } from '@/lib/auth';
 import { forgetStoreAccount } from '@/lib/storeLeads/server';
 import { Role } from '@/lib/access';
 import { parseRole, validateName, validatePassword, wouldRemoveLastAdmin } from '@/lib/userRules';
+import { tableMissing } from '@/lib/storeLeads/server';
+import { CARE_MISSING_MSG, centreOfUser, findActiveCentre } from '@/lib/care/server';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Body: any of { name, role, active, password }.
- * Changing role, status or password also signs that person out of all their sessions.
+ * Body: any of { name, role, active, password }, and for a Service user { centrePosCode, isManager }.
+ * Changing role, status, password or centre also signs that person out of all their sessions.
  * Disabling keeps the account; use DELETE below to remove it for good.
  */
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
@@ -60,7 +62,27 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       revokeSessions = true;
     }
 
-    if (Object.keys(data).length === 0) return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
+    // The Service Centre link. It is only read or written when a Service user is involved.
+    const effectiveRole = newRole ?? (target.role as Role);
+    let centreWrite: { posCode: string; centreName: string; isManager: boolean } | null = null;
+    let centreRemove = false;
+    if (effectiveRole === 'SERVICE' && (newRole || body.centrePosCode !== undefined || body.isManager !== undefined)) {
+      const current = await centreOfUser(target.id);
+      const code = body.centrePosCode !== undefined ? String(body.centrePosCode).trim() : current?.posCode ?? '';
+      if (!code) return NextResponse.json({ error: 'Choose the Service Centre this person works at.' }, { status: 400 });
+      const isManager = typeof body.isManager === 'boolean' ? body.isManager : current?.isManager ?? false;
+      const moved = code !== current?.posCode;
+      if (moved || isManager !== current?.isManager) {
+        const centre = moved ? await findActiveCentre(code) : { posCode: current!.posCode, storeName: current!.centreName };
+        if (!centre) return NextResponse.json({ error: 'That Service Centre was not found or is not active.' }, { status: 400 });
+        centreWrite = { posCode: centre.posCode, centreName: centre.storeName, isManager };
+        if (moved) revokeSessions = true;
+      }
+    } else if (newRole && target.role === 'SERVICE') {
+      centreRemove = true;
+    }
+
+    if (Object.keys(data).length === 0 && !centreWrite) return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
 
     // Safety rails against locking everyone out.
     if (target.id === auth.user.id && ((newRole !== undefined && newRole !== 'ADMIN') || newActive === false)) {
@@ -75,12 +97,17 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     if (revokeSessions) data.tokenVersion = { increment: 1 };
     const user = await prisma.user.update({
       where: { id: target.id },
-      data,
+      data: {
+        ...data,
+        ...(centreWrite ? { careAccount: { upsert: { create: centreWrite, update: centreWrite } } } : {}),
+      },
       select: { id: true, username: true, name: true, role: true, active: true },
     });
+    if (centreRemove) await prisma.careAccount.deleteMany({ where: { userId: target.id } }).catch((e) => { if (!tableMissing(e)) throw e; });
     forgetUser(target.id);
     return NextResponse.json({ success: true, user, signedOut: revokeSessions });
   } catch (error) {
+    if (tableMissing(error)) return NextResponse.json({ error: CARE_MISSING_MSG }, { status: 503 });
     console.error('PATCH /api/admin/users/[id] error:', error);
     return NextResponse.json({ error: 'Failed to update the user' }, { status: 500 });
   }

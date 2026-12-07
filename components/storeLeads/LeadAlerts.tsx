@@ -20,7 +20,7 @@ interface Alert {
 const COMPACT_AFTER_MS = 12_000;
 
 /**
- * Reminder pop-ups for a signed-in STORE login, on every page. The server decides what is due (from each lead's
+ * Reminder pop-ups for a signed-in STORE or Service Centre login, on every page. The server decides what is due (from each lead's
  * assignment time) and keeps it until the store responds or dismisses it, so a refresh, a closed tab or a different
  * page changes nothing. Nothing is shown to admin or sales logins.
  */
@@ -52,7 +52,7 @@ export function LeadAlerts() {
   }, []);
 
   const [, setTick] = useState(0);
-  const isStore = user?.role === 'STORE';
+  const isStore = user?.role === 'STORE' || user?.role === 'SERVICE';
   useEffect(() => {
     if (!isStore) return;
     const t = setInterval(() => setTick((n) => n + 1), 4000);
