@@ -5,6 +5,8 @@ import { reminderLevel, statusOf, summarise, summariseBy, minutesWaiting } from 
 import { ensureReminders, MAX_ROWS, MISSING_MSG, rangeFrom, serializeLead, tableMissing, withLast } from '@/lib/storeLeads/server';
 import { parseCategory } from '@/lib/care/rules';
 import { CARE_MISSING_MSG, careReport, categoryPosCodes, toCareLeads } from '@/lib/care/server';
+import { withAssignees } from '@/lib/storeLeads/assignServer';
+import { executiveReport } from '@/lib/storeLeads/assign';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,9 +72,14 @@ export async function GET(request: NextRequest) {
       care = await careReport(await toCareLeads(period), posCode, userId);
     }
 
+    const named = await withAssignees(all.map((l) => serializeLead(l, now, 'admin')));
+    const assignReady = named.length === 0 || named[0].assignee !== undefined;
+    const shownIds = new Set(leads.map((l) => l.id));
+
     return NextResponse.json({
       category,
       care,
+      executives: assignReady ? executiveReport(named.map((l) => ({ posCode: l.posCode ?? '', conversion: l.conversion, assignee: l.assignee }))) : null,
       serverNow: now.toISOString(),
       range: range.label,
       total: leads.length,
@@ -92,7 +99,7 @@ export async function GET(request: NextRequest) {
         dueAt: n.dueAt.toISOString(), createdAt: n.createdAt.toISOString(), readAt: n.readAt?.toISOString() ?? null, readByName: n.readByName,
         answeredAt: n.storeLead.firstResponseAt?.toISOString() ?? null, assignedAt: n.storeLead.assignedAt.toISOString(),
       })),
-      leads: leads.map((l) => serializeLead(l, now, 'admin')),
+      leads: named.filter((l) => shownIds.has(l.id)),
     });
   } catch (error) {
     if (tableMissing(error)) return NextResponse.json({ error: category === 'Care' ? CARE_MISSING_MSG : MISSING_MSG, tableMissing: true }, { status: 503 });

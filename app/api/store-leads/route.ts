@@ -6,6 +6,7 @@ import { checkShare, statusOf, summarise, summariseBy } from '@/lib/storeLeads/r
 import { MAX_ROWS, MISSING_MSG, rangeFrom, serializeLead, tableMissing, withLast } from '@/lib/storeLeads/server';
 import { parseCategory, shareCategory } from '@/lib/care/rules';
 import { CARE_MISSING_MSG, categoryPosCodes, centreOfUser } from '@/lib/care/server';
+import { withAssignees } from '@/lib/storeLeads/assignServer';
 
 export const dynamic = 'force-dynamic';
 
@@ -122,7 +123,7 @@ export async function GET(request: NextRequest) {
       truncated,
       summary: summarise(all, now),
       byStore: summariseBy(all, (l) => l.posCode, (l) => `${l.posCode} · ${l.storeName}`, now).map((g) => ({ posCode: g.key, label: g.label, ...g.summary })),
-      leads: leads.map((l) => serializeLead(l, now, 'sales')),
+      leads: await withAssignees(leads.map((l) => serializeLead(l, now, 'sales'))),
     });
   } catch (error) {
     if (tableMissing(error)) return NextResponse.json({ error: category === 'Care' ? CARE_MISSING_MSG : MISSING_MSG, tableMissing: true }, { status: 503 });

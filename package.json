@@ -17,7 +17,8 @@
     "test:billing": "tsx scripts/test_billing.ts",
     "test:storeleads": "tsx scripts/test_storeleads.ts",
     "test:market": "tsx scripts/test_market.ts",
-    "test:care": "tsx scripts/test_care.ts"
+    "test:care": "tsx scripts/test_care.ts",
+    "test:assign": "tsx scripts/test_assign.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

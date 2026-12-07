@@ -4,6 +4,10 @@ const SESSION_COOKIE = 'admin_session';
 // Shorter than before (was 7 days): a deactivated or demoted person is locked out within this
 // window even on pages, which the middleware can only check against the signed token.
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+// Store and Service Centre logins are shared counter computers that should stay signed in. A password reset or
+// disabling the account still cuts them off at once, because every data request checks the account itself.
+const SHARED_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const sessionTtlMs = (role: Role): number => (role === 'STORE' || role === 'SERVICE' ? SHARED_SESSION_TTL_MS : SESSION_TTL_MS);
 
 export interface SessionPayload {
   uid: string;
@@ -48,7 +52,7 @@ async function getKey(): Promise<CryptoKey> {
 }
 
 export async function createSessionToken(claims: Omit<SessionPayload, 'exp'>): Promise<string> {
-  const payload = JSON.stringify({ ...claims, exp: Date.now() + SESSION_TTL_MS });
+  const payload = JSON.stringify({ ...claims, exp: Date.now() + sessionTtlMs(claims.role) });
   const payloadB64 = base64url(new TextEncoder().encode(payload));
   const key = await getKey();
   const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payloadB64));
@@ -81,4 +85,4 @@ export async function verifySessionToken(token: string | undefined | null): Prom
   }
 }
 
-export { SESSION_COOKIE, SESSION_TTL_MS };
+export { SESSION_COOKIE, sessionTtlMs };

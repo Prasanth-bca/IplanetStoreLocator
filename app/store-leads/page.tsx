@@ -3,13 +3,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, BellRing, CheckCircle2, Clock, Home, Inbox, Loader2, LogOut, Phone, Search, Store as StoreIcon, Trophy } from 'lucide-react';
+import { AlertTriangle, BellRing, CheckCircle2, Clock, Download, Home, Inbox, Loader2, LogOut, Phone, Search, Store as StoreIcon, Trophy } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { resetCurrentUser, useCurrentUser } from '@/lib/useCurrentUser';
 import { reminderLevel, type Summary } from '@/lib/storeLeads/rules';
 import { Confetti } from '@/components/storeLeads/Confetti';
 import { fieldCls, fmtDateTime, fmtMobile, fmtWait, InterestPill, PeriodPicker, periodLabel, Stat, StatusBadge, usePolling, useServerClock, VisitText } from '@/components/storeLeads/common';
 import { LeadRow, UpdateDialog } from '@/components/storeLeads/UpdateDialog';
+import { AssigneeTag, ExecutiveTable } from '@/components/storeLeads/AssignTo';
+import { downloadLeadsCsv } from '@/lib/storeLeads/csv';
+import type { ExecutiveReport } from '@/lib/storeLeads/assign';
 import { todayInIndia } from '@/lib/storeLeads/clientDates';
 
 interface Listing {
@@ -22,6 +25,7 @@ interface Listing {
   summary: Summary;
   pending: { total: number; over20: number; over40: number; longestWaitMinutes: number };
   leads: LeadRow[];
+  executives?: ExecutiveReport | null;
 }
 
 const FILTERS: [string, string][] = [['', 'All'], ['NEW', 'Awaiting response'], ['FOLLOW_UP', 'In follow-up'], ['OVERDUE', 'Overdue follow-up'], ['CLOSED', 'Closed'], ['NOT_CLOSED', 'Not Closed'], ['NOT_INTERESTED', 'Not Interested']];
@@ -81,7 +85,7 @@ export default function ReceivedLeadsPage() {
 
   const rows = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    return (data?.leads ?? []).filter((l) => !words.length || words.every((w) => `${l.customerName} ${l.customerMobile} ${l.requirement}`.toLowerCase().includes(w)));
+    return (data?.leads ?? []).filter((l) => !words.length || words.every((w) => `${l.customerName} ${l.customerMobile} ${l.requirement} ${l.assignee?.name ?? ''}`.toLowerCase().includes(w)));
   }, [data, q]);
 
   const level = (l: LeadRow) => reminderLevel({ assignedAt: new Date(l.assignedAt), firstResponseAt: l.firstResponseAt ? new Date(l.firstResponseAt) : null, conversion: l.conversion }, now());
@@ -152,6 +156,7 @@ export default function ReceivedLeadsPage() {
                 <Stat label="Closed" value={s!.closed} tone={s!.closed ? 'good' : 'plain'} /><Stat label="Not Closed" value={s!.notClosed} />
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8"><Stat label="Not Interested" value={s!.notInterested} /><Stat label="No decision yet" value={s!.undecided} /></div>
+              <ExecutiveTable report={data.executives} />
             </section>
 
             <section className="space-y-3 rounded-3xl border border-gray-200/80 bg-white p-4 dark:border-white/10 dark:bg-pal-card-dark">
@@ -159,8 +164,9 @@ export default function ReceivedLeadsPage() {
                 <PeriodPicker value={period} onChange={setPeriod} today={today} allowRange />
                 <div className="relative min-w-[200px] flex-1">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, number or product" aria-label="Search leads" className={`${fieldCls} pl-9`} />
+                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search customer, number, product or executive" aria-label="Search leads" className={`${fieldCls} pl-9`} />
                 </div>
+                <button type="button" onClick={() => downloadLeadsCsv(rows, 'store', `Received_Leads_${data.range.value}.csv`)} disabled={rows.length === 0} className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 px-3 py-2 text-xs font-bold text-gray-700 hover:text-blue-600 disabled:opacity-50 dark:border-white/10 dark:text-gray-200"><Download className="h-3.5 w-3.5" /> Download CSV</button>
               </div>
               <div role="group" aria-label="Status" className="flex flex-wrap gap-1.5">
                 {FILTERS.map(([k, label]) => (
@@ -187,7 +193,7 @@ export default function ReceivedLeadsPage() {
                     const closed = l.conversion === 'CLOSED';
                     return (
                       <li key={l.id} data-level={lv} className={`grid grid-cols-1 items-start gap-x-3 gap-y-1.5 px-4 py-3 text-sm ${GRID} ${closed ? 'lead-closed' : lv === 2 ? 'lead-pulse-2' : lv === 1 ? 'lead-pulse-1' : ''}`}>
-                        <div className="min-w-0"><p className="truncate font-bold text-gray-950 dark:text-white">{l.customerName}</p><div className="mt-1 flex flex-wrap items-center gap-1.5"><InterestPill value={l.interest} /></div></div>
+                        <div className="min-w-0"><p className="truncate font-bold text-gray-950 dark:text-white">{l.customerName}</p><div className="mt-1 flex flex-wrap items-center gap-1.5"><InterestPill value={l.interest} /><AssigneeTag assignee={l.assignee} /></div></div>
                         <a href={`tel:${l.customerMobile}`} className="inline-flex items-center gap-1 font-mono text-[13px] font-semibold text-blue-700 dark:text-blue-300"><Phone className="h-3 w-3 md:hidden" />{fmtMobile(l.customerMobile)}</a>
                         <p className="min-w-0 break-words font-medium text-gray-800 dark:text-gray-100">{l.requirement}</p>
                         <div className="text-xs text-gray-600 dark:text-gray-300">
@@ -217,6 +223,7 @@ export default function ReceivedLeadsPage() {
           apiBase="/api/store/leads"
           isAdmin={false}
           onClose={() => setOpen(null)}
+          onAssigned={load}
           onSaved={(lead, won) => {
             setOpen(null);
             if (won) {

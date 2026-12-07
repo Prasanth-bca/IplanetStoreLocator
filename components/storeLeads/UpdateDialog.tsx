@@ -6,6 +6,8 @@ import { AlertTriangle, BellRing, CheckCircle, Loader2, Lock, MessageSquarePlus,
 import { CONVERSIONS, CONVERSION_LABEL, INTERESTS, INTEREST_LABEL, VISITS, VISIT_LABEL, type Conversion, type Interest, type Visit } from '@/lib/storeLeads/rules';
 import { fieldCls, fmtDateTime, fmtMobile, fmtWait, InterestPill, StatusBadge } from './common';
 import type { StatusKey } from '@/lib/storeLeads/rules';
+import type { Assignee } from '@/lib/storeLeads/assign';
+import { AssignTo } from './AssignTo';
 
 export interface LeadRow {
   id: string;
@@ -31,6 +33,7 @@ export interface LeadRow {
   sharedByName?: string;
   billedName?: string | null;
   billedMobile?: string | null;
+  assignee?: Assignee;
 }
 
 interface Event {
@@ -72,9 +75,9 @@ function Toggle<T extends string>({ legend, options, labels, value, onChange, di
 const INTEREST_TONE: Partial<Record<Interest, string>> = { COLD: 'border-sky-500 bg-sky-500 text-white', WARM: 'border-amber-500 bg-amber-500 text-white', HOT: 'border-red-600 bg-red-600 text-white' };
 const CONVERSION_TONE: Partial<Record<Conversion, string>> = { CLOSED: 'border-emerald-600 bg-emerald-600 text-white', NOT_CLOSED: 'border-amber-500 bg-amber-500 text-white', NOT_INTERESTED: 'border-gray-600 bg-gray-600 text-white' };
 
-const EVENT_LABEL: Record<string, string> = { ASSIGNED: 'Lead received', FOLLOW_UP: 'Follow-up', CLOSED: 'Closed', REMINDER_20: '20-minute reminder', REMINDER_40: '40-minute reminder (high priority)' };
+const EVENT_LABEL: Record<string, string> = { ASSIGNED: 'Lead received', FOLLOW_UP: 'Follow-up', CLOSED: 'Closed', REMINDER_20: '20-minute reminder', REMINDER_40: '40-minute reminder (high priority)', NAMED: 'Assign To' };
 
-export function UpdateDialog({ lead, apiBase, historyBase, isAdmin, onClose, onSaved }: { lead: LeadRow; apiBase: string; /** Where the history is read from, when it differs from where updates go (admin). */ historyBase?: string; isAdmin: boolean; onClose: () => void; onSaved: (lead: LeadRow, celebrate: boolean) => void }) {
+export function UpdateDialog({ lead, apiBase, historyBase, isAdmin, onClose, onSaved, onAssigned }: { onAssigned?: () => void; lead: LeadRow; apiBase: string; /** Where the history is read from, when it differs from where updates go (admin). */ historyBase?: string; isAdmin: boolean; onClose: () => void; onSaved: (lead: LeadRow, celebrate: boolean) => void }) {
   const [interest, setInterest] = useState<Interest | null>(lead.interest as Interest | null);
   const [visit, setVisit] = useState<Visit | null>(lead.visitIntention as Visit | null);
   const [conversion, setConversion] = useState<Conversion | null>(lead.conversion as Conversion | null);
@@ -84,6 +87,7 @@ export function UpdateDialog({ lead, apiBase, historyBase, isAdmin, onClose, onS
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [events, setEvents] = useState<Event[] | null>(null);
+  const [named, setNamed] = useState(0);
 
   // A store cannot change a lead once it is Closed; it can still add remarks.
   const locked = lead.conversion === 'CLOSED' && !isAdmin;
@@ -97,7 +101,7 @@ export function UpdateDialog({ lead, apiBase, historyBase, isAdmin, onClose, onS
     return () => {
       live = false;
     };
-  }, [apiBase, historyBase, lead.id]);
+  }, [apiBase, historyBase, lead.id, named]);
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && !saving && onClose();
@@ -164,6 +168,8 @@ export function UpdateDialog({ lead, apiBase, historyBase, isAdmin, onClose, onS
           {lead.remarks && (
             <div className="rounded-xl bg-gray-50 px-3.5 py-2.5 text-sm text-gray-700 dark:bg-white/5 dark:text-gray-200"><span className="mb-0.5 block text-[10.5px] font-bold uppercase tracking-wide text-gray-400">Initial remarks</span>{lead.remarks}</div>
           )}
+
+          {lead.assignee && <AssignTo leadId={lead.id} posCode={lead.posCode} initial={lead.assignee} onChanged={() => { setNamed((n) => n + 1); onAssigned?.(); }} />}
 
           {locked && (
             <p className="flex items-start gap-2 rounded-xl bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" /> This lead is Closed, so its status and billing details are locked. You can still add follow-up remarks. Ask an admin if it was closed by mistake.</p>

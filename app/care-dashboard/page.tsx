@@ -7,6 +7,8 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { useCurrentUser } from '@/lib/useCurrentUser';
 import { PeriodPicker, periodLabel, Stat, usePolling } from '@/components/storeLeads/common';
 import { todayInIndia } from '@/lib/storeLeads/clientDates';
+import { ExecutiveTable } from '@/components/storeLeads/AssignTo';
+import type { ExecutiveReport } from '@/lib/storeLeads/assign';
 
 interface Tally { shared: number; received: number; converted: number; pending: number; notInterested: number; conversionPercent: number }
 interface Person extends Tally { sharedConverted: number }
@@ -16,6 +18,7 @@ interface Data {
   mine: Person;
   centreTotals: Tally;
   waiting: { total: number; over20: number; over40: number };
+  executives?: ExecutiveReport | null;
   team: (Person & { userId: string; name: string; active: boolean; isManager: boolean })[] | null;
 }
 
@@ -103,6 +106,7 @@ export default function CareDashboardPage() {
             <section className={card}>
               <h2 className="text-sm font-bold text-gray-900 dark:text-white">Your centre</h2>
               <Numbers t={data.centreTotals} receivedLabel="Received" convertedLabel="Converted" />
+              <ExecutiveTable report={data.executives} />
             </section>
             {data.team && (
               <section className={card}>

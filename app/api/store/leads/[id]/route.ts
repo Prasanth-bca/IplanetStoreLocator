@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { checkUpdate } from '@/lib/storeLeads/rules';
 import { forgetStoreAccount, MISSING_MSG, requireStoreAccess, serializeLead, tableMissing, withLast } from '@/lib/storeLeads/server';
 import { timelineOf } from '@/lib/storeLeads/timeline';
+import { withAssignees } from '@/lib/storeLeads/assignServer';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,8 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   try {
     const lead = await ownLead(params.id, guard);
     if (!lead) return NextResponse.json({ error: 'That lead was not found.' }, { status: 404 });
-    return NextResponse.json({ serverNow: new Date().toISOString(), lead: serializeLead(lead, new Date(), guard.isAdmin ? 'admin' : 'store'), timeline: await timelineOf(lead.id, guard.isAdmin ? 'admin' : 'store') });
+    const [named] = await withAssignees([serializeLead(lead, new Date(), guard.isAdmin ? 'admin' : 'store')]);
+    return NextResponse.json({ serverNow: new Date().toISOString(), lead: named, timeline: await timelineOf(lead.id, guard.isAdmin ? 'admin' : 'store') });
   } catch (error) {
     if (tableMissing(error)) return NextResponse.json({ error: MISSING_MSG }, { status: 503 });
     console.error('GET /api/store/leads/[id] error:', (error as Error)?.message);
@@ -73,7 +75,8 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     });
     // The history row is written after the lead is read back, so the new remark is added here.
     const saved = serializeLead(updated, now, guard.isAdmin ? 'admin' : 'store');
-    return NextResponse.json({ lead: { ...saved, lastRemark: remark || saved.lastRemark }, celebrate: becomesClosed, serverNow: now.toISOString() });
+    const [named] = await withAssignees([{ ...saved, lastRemark: remark || saved.lastRemark }]);
+    return NextResponse.json({ lead: named, celebrate: becomesClosed, serverNow: now.toISOString() });
   } catch (error) {
     if (tableMissing(error)) return NextResponse.json({ errors: [MISSING_MSG] }, { status: 503 });
     console.error('PATCH /api/store/leads/[id] error:', (error as Error)?.message);

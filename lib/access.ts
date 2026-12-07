@@ -73,6 +73,9 @@ const RECEIVING: Rule[] = [
   { path: /^\/api\/store\/leads\/[^/]+$/, methods: ['GET', 'PATCH'] },
   { path: '/api/lead-alerts' },
   { path: '/api/lead-alerts/read', methods: ['POST'] },
+  // Optional "Assign To": naming who is handling a received lead, and the store's own list of names
+  { path: /^\/api\/store\/leads\/[^/]+\/assign$/, methods: ['POST'] },
+  { path: '/api/store/executives', methods: ['GET', 'POST', 'DELETE'] },
 ];
 
 /**

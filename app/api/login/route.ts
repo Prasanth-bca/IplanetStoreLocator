@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { burnPasswordCheck, hashPassword, safeEqual, verifyPassword } from '@/lib/auth';
-import { createSessionToken, SESSION_COOKIE, SESSION_TTL_MS } from '@/lib/adminAuth';
+import { createSessionToken, SESSION_COOKIE, sessionTtlMs } from '@/lib/adminAuth';
 import { clearFailures, recordFailure, retryAfterSeconds } from '@/lib/loginThrottle';
 import { isRole } from '@/lib/access';
 import { normalizeUsername } from '@/lib/userRules';
@@ -153,7 +153,7 @@ export async function POST(request: NextRequest) {
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
-      maxAge: SESSION_TTL_MS / 1000,
+      maxAge: sessionTtlMs(user.role) / 1000,
     });
     return response;
   } catch (error) {

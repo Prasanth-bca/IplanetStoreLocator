@@ -8,6 +8,9 @@ import type { Summary } from '@/lib/storeLeads/rules';
 import { fieldCls, fmtDateTime, fmtMobile, fmtWait, InterestPill, PeriodPicker, periodLabel, Stat, StatusBadge, usePolling } from '@/components/storeLeads/common';
 import { LeadRow, UpdateDialog } from '@/components/storeLeads/UpdateDialog';
 import { todayInIndia } from '@/lib/storeLeads/clientDates';
+import { AssigneeTag, ExecutiveTable } from '@/components/storeLeads/AssignTo';
+import { downloadLeadsCsv } from '@/lib/storeLeads/csv';
+import type { ExecutiveReport } from '@/lib/storeLeads/assign';
 
 interface Group extends Summary { label: string; posCode?: string; userId?: string }
 interface Note { id: string; kind: string; posCode: string; storeName: string; customerName: string; requirement: string; dueAt: string; createdAt: string; readAt: string | null; readByName: string | null; answeredAt: string | null; assignedAt: string }
@@ -15,7 +18,7 @@ interface Listing {
   serverNow: string; range: { type: 'day' | 'month' | 'range'; value: string }; total: number; truncated: boolean; summary: Summary; byStore: Group[]; bySales: Group[];
   waitingNow: { total: number; over20: number; over40: number; leads: { id: string; posCode: string; storeName: string; customerName: string; minutes: number; level: number }[] };
   filters: { stores: { posCode: string; label: string; count: number }[]; sales: { id: string; label: string; count: number }[] };
-  notifications: Note[]; leads: LeadRow[]; care: CareData | null;
+  notifications: Note[]; leads: LeadRow[]; care: CareData | null; executives?: ExecutiveReport | null;
 }
 interface Tally { shared: number; received: number; converted: number; pending: number; notInterested: number; conversionPercent: number }
 interface CareData {
@@ -25,7 +28,6 @@ interface CareData {
 }
 const num = 'px-3 py-2 text-right font-mono';
 const FILTERS: [string, string][] = [['', 'All'], ['NEW', 'Awaiting response'], ['WAITING20', 'Waiting 20+ min'], ['WAITING40', 'Waiting 40+ min'], ['FOLLOW_UP', 'In follow-up'], ['OVERDUE', 'Overdue follow-up'], ['CLOSED', 'Closed'], ['NOT_CLOSED', 'Not Closed'], ['NOT_INTERESTED', 'Not Interested']];
-const csvCell = (v: unknown) => { const t = String(v ?? '').replace(/\s*\n\s*/g, ' / '); return /[",]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
 
 function GroupTable({ title, rows, firstCol }: { title: string; rows: Group[]; firstCol: string }) {
   if (rows.length === 0) return null;
@@ -114,17 +116,7 @@ export default function AdminStoreLeadsPage() {
   }, [load]);
   usePolling(load, 45_000);
 
-  const exportCsv = () => {
-    if (!data) return;
-    const head = ['Received', care ? 'Service Centre' : 'Store', 'POS code', 'Shared by', 'Customer', 'Mobile', 'Requirement', 'Initial remarks', 'Interest', 'Visit', 'Status', 'First response', 'Latest follow-up remark', 'Billed name', 'Billed mobile'];
-    const lines = data.leads.map((l) => [fmtDateTime(l.assignedAt), l.storeName, l.posCode, l.sharedByName, l.customerName, l.customerMobile, l.requirement, l.remarks, l.interest, l.visitIntention, l.statusLabel, l.firstResponseAt ? fmtDateTime(l.firstResponseAt) : '', l.lastRemark, l.billedName, l.billedMobile].map(csvCell).join(','));
-    const blob = new Blob(['﻿' + [head.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${care ? 'Service_Centre' : 'Store'}_Leads_${data.range.value}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
+  const exportCsv = () => data && downloadLeadsCsv(data.leads, 'admin', `${care ? 'Service_Centre' : 'Store'}_Leads_${data.range.value}.csv`);
 
   const s = data?.summary;
   const w = data?.waitingNow;
@@ -195,6 +187,7 @@ export default function AdminStoreLeadsPage() {
                   <GroupTable title="CEC-user-wise distribution" rows={data.bySales} firstCol="CEC user" />
                 </>
               )}
+              <ExecutiveTable report={data.executives} showPos />
             </section>
 
             <section className="space-y-2 rounded-3xl border border-gray-200/80 bg-white p-4 dark:border-white/10 dark:bg-pal-card-dark">
@@ -205,7 +198,7 @@ export default function AdminStoreLeadsPage() {
                     <thead><tr className="bg-gray-50 text-left text-[10.5px] uppercase tracking-wide text-gray-500 dark:bg-white/5"><th className="px-3 py-2">Received</th><th className="px-3 py-2">{care ? 'Service Centre' : 'Store'}</th><th className="px-3 py-2">Shared by</th><th className="px-3 py-2">Customer</th><th className="px-3 py-2">Requirement</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Billed customer</th><th className="px-3 py-2" /></tr></thead>
                     <tbody>{data.leads.map((l) => (
                       <tr key={l.id} className={`border-t border-gray-100 align-top dark:border-white/10 ${l.conversion === 'CLOSED' ? 'lead-closed' : l.reminderLevel === 2 ? 'lead-pulse-2' : l.reminderLevel === 1 ? 'lead-pulse-1' : ''}`}>
-                        <td className="whitespace-nowrap px-3 py-2">{fmtDateTime(l.assignedAt)}</td><td className="px-3 py-2"><strong>{l.posCode}</strong><br /><span className="text-gray-500">{l.storeName}</span></td><td className="px-3 py-2">{l.sharedByName}</td>
+                        <td className="whitespace-nowrap px-3 py-2">{fmtDateTime(l.assignedAt)}</td><td className="px-3 py-2"><strong>{l.posCode}</strong><br /><span className="text-gray-500">{l.storeName}</span><div className="mt-1"><AssigneeTag assignee={l.assignee} /></div></td><td className="px-3 py-2">{l.sharedByName}</td>
                         <td className="px-3 py-2"><strong>{l.customerName}</strong><br /><span className="font-mono text-gray-500">{fmtMobile(l.customerMobile)}</span></td><td className="px-3 py-2">{l.requirement}</td>
                         <td className="space-y-1 px-3 py-2"><StatusBadge status={l.status} /><div><InterestPill value={l.interest} /></div>{l.minutesWaiting !== null && l.reminderLevel > 0 && <p className="font-bold text-red-600">Waiting {fmtWait(l.minutesWaiting)}</p>}{l.overdueFollowUp && <p className="font-bold text-amber-600">Overdue follow-up</p>}</td>
                         <td className="px-3 py-2">{l.billedName ? <>{l.billedName}<br /><span className="font-mono text-gray-500">{l.billedMobile ? fmtMobile(l.billedMobile) : ''}</span></> : <span className="text-gray-300">—</span>}</td>
@@ -232,7 +225,7 @@ export default function AdminStoreLeadsPage() {
         )}
       </main>
 
-      {open && <UpdateDialog lead={open} apiBase="/api/store/leads" historyBase="/api/admin/store-leads" isAdmin onClose={() => setOpen(null)} onSaved={() => { setOpen(null); load(); }} />}
+      {open && <UpdateDialog lead={open} apiBase="/api/store/leads" historyBase="/api/admin/store-leads" isAdmin onClose={() => setOpen(null)} onAssigned={load} onSaved={() => { setOpen(null); load(); }} />}
     </div>
   );
 }

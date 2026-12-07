@@ -5,6 +5,8 @@ import { reminderLevel } from '@/lib/storeLeads/rules';
 import { ensureReminders, MAX_ROWS, rangeFrom, tableMissing } from '@/lib/storeLeads/server';
 import { tallyCentre, tallyPerson } from '@/lib/care/rules';
 import { CARE_MISSING_MSG, categoryPosCodes, centreOfUser, toCareLeads } from '@/lib/care/server';
+import { executiveReport } from '@/lib/storeLeads/assign';
+import { currentAssignees } from '@/lib/storeLeads/assignServer';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,10 +41,13 @@ export async function GET(request: NextRequest) {
         : Promise.resolve([]),
     ]);
     const leads = await toCareLeads(rows);
+    const received = rows.filter((r) => r.posCode === centre.posCode);
+    const assignees = await currentAssignees(received.map((r) => r.id));
     return NextResponse.json({
       serverNow: now.toISOString(),
       range: range.label,
       centre,
+      executives: assignees ? executiveReport(received.map((r) => ({ posCode: r.posCode, conversion: r.conversion, assignee: assignees.get(r.id) }))) : null,
       mine: tallyPerson(leads, auth.user.id, centre.posCode),
       centreTotals: tallyCentre(leads, centre.posCode),
       waiting: { total: waiting.length, over20: waiting.filter((w) => reminderLevel(w, now) >= 1).length, over40: waiting.filter((w) => reminderLevel(w, now) >= 2).length },

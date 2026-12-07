@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { forgetUser, hashPassword, requireUser, verifyPassword } from '@/lib/auth';
-import { createSessionToken, SESSION_COOKIE, SESSION_TTL_MS } from '@/lib/adminAuth';
+import { createSessionToken, SESSION_COOKIE, sessionTtlMs } from '@/lib/adminAuth';
 import { validatePassword } from '@/lib/userRules';
 
 export const dynamic = 'force-dynamic';
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
-      maxAge: SESSION_TTL_MS / 1000,
+      maxAge: sessionTtlMs(auth.user.role) / 1000,
     });
     return response;
   } catch (error) {

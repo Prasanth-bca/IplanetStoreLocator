@@ -2,16 +2,19 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ArrowLeft, CheckCircle, History, Home, Loader2, Search, Send, Share2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle, Download, History, Home, Loader2, Search, Send, Share2 } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useCurrentUser } from '@/lib/useCurrentUser';
 import type { StatusKey, Summary } from '@/lib/storeLeads/rules';
 import { fieldCls, fmtDateTime, fmtMobile, InterestPill, PeriodPicker, periodLabel, Stat, StatusBadge, usePolling, VisitText } from '@/components/storeLeads/common';
 import { todayInIndia } from '@/lib/storeLeads/clientDates';
+import { AssigneeTag } from '@/components/storeLeads/AssignTo';
+import { downloadLeadsCsv } from '@/lib/storeLeads/csv';
+import type { Assignee } from '@/lib/storeLeads/assign';
 
 interface StoreOpt { posCode: string; storeName: string; city: string; area: string | null; pincode: string; hasAccount: boolean }
 interface SharedLead {
-  id: string; customerName: string; customerMobile: string; requirement: string; remarks: string | null; assignedAt: string; posCode: string; storeName: string; sharedByName: string;
+  id: string; customerName: string; customerMobile: string; requirement: string; remarks: string | null; assignedAt: string; posCode: string; storeName: string; sharedByName: string; assignee?: Assignee; firstResponseAt: string | null; closedAt: string | null; lastActivityAt: string; statusLabel: string;
   interest: string | null; visitIntention: string | null; conversion: string | null; status: StatusKey; lastRemark: string | null; minutesWaiting: number | null; reminderLevel: number;
 }
 interface StoreRow extends Summary { posCode: string; label: string }
@@ -215,8 +218,9 @@ export default function ShareLeadPage() {
                   </table>
                 </div>
               )}
-              <div role="group" aria-label="Status" className="flex flex-wrap gap-1.5">
+              <div role="group" aria-label="Status" className="flex flex-wrap items-center gap-1.5">
                 {FILTERS.map(([k, label]) => <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)} className={`rounded-full border px-3 py-1 text-xs font-bold transition ${status === k ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-200 text-gray-600 hover:border-blue-300 dark:border-white/10 dark:text-gray-300'}`}>{label}</button>)}
+                <button type="button" onClick={() => downloadLeadsCsv(data.leads, 'sales', `Shared_Leads_${data.range.value}.csv`)} disabled={data.leads.length === 0} className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-700 hover:text-blue-600 disabled:opacity-50 dark:border-white/10 dark:text-gray-200"><Download className="h-3.5 w-3.5" /> Download CSV</button>
               </div>
               {data.leads.length === 0 ? <p className="rounded-2xl border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500 dark:border-white/15">{status ? 'No leads with this status.' : 'You haven’t shared any lead in this period.'}</p> : (
                 <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-100 dark:divide-white/10 dark:border-white/10">
@@ -225,7 +229,7 @@ export default function ShareLeadPage() {
                       <div className="min-w-0"><p className="truncate font-bold">{l.customerName}</p><p className="font-mono text-xs text-gray-500">{fmtMobile(l.customerMobile)}</p></div>
                       <div className="min-w-0"><p className="break-words font-medium">{l.requirement}</p><p className="truncate text-xs text-gray-500">{l.posCode} · {l.storeName}{data.team ? ` · by ${l.sharedByName}` : ''}</p></div>
                       <p className="text-xs text-gray-500">{fmtDateTime(l.assignedAt)}</p>
-                      <div className="min-w-0 text-xs text-gray-600 dark:text-gray-300"><p className="whitespace-pre-wrap break-words">{l.lastRemark || <span className="text-gray-300">No remark from the {place} yet</span>}</p><div className="mt-1 flex flex-wrap items-center gap-2"><InterestPill value={l.interest} /><VisitText value={l.visitIntention} /></div></div>
+                      <div className="min-w-0 text-xs text-gray-600 dark:text-gray-300"><p className="whitespace-pre-wrap break-words">{l.lastRemark || <span className="text-gray-300">No remark from the {place} yet</span>}</p><div className="mt-1 flex flex-wrap items-center gap-2"><InterestPill value={l.interest} /><VisitText value={l.visitIntention} /><AssigneeTag assignee={l.assignee} /></div></div>
                       <div><StatusBadge status={l.status} />{l.status === 'NEW' && l.reminderLevel > 0 && <p className="mt-1 text-[11px] font-bold text-red-600">Waiting {l.minutesWaiting} min</p>}</div>
                     </li>
                   ))}

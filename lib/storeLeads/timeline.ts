@@ -1,11 +1,12 @@
 /** The history of one lead, as one list in time order: assignment, every follow-up, status changes, and the automatic reminders. */
 
 import { prisma } from '@/lib/prisma';
+import { tableMissing } from './server';
 import { CONVERSION_LABEL, INTEREST_LABEL, VISIT_LABEL, type Conversion, type Interest, type Visit } from './rules';
 
 export interface TimelineEvent {
   at: string;
-  kind: 'ASSIGNED' | 'FOLLOW_UP' | 'CLOSED' | 'REMINDER_20' | 'REMINDER_40';
+  kind: 'ASSIGNED' | 'FOLLOW_UP' | 'CLOSED' | 'REMINDER_20' | 'REMINDER_40' | 'NAMED';
   by: string | null;
   note: string | null;
   /** Short text such as "Interest: Hot · Visit: today". */
@@ -37,6 +38,18 @@ export async function timelineOf(storeLeadId: string, audience: 'store' | 'admin
   }
   for (const n of notes) {
     events.push({ at: n.createdAt.toISOString(), kind: n.kind as TimelineEvent['kind'], by: null, note: null, changes: null, dueAt: n.dueAt.toISOString(), readAt: n.readAt?.toISOString() ?? null });
+  }
+  // "Assign To" changes. Left out quietly while that table does not exist.
+  const names = await prisma.leadAssignment.findMany({ where: { storeLeadId }, orderBy: { seq: 'asc' } }).catch((e) => {
+    if (tableMissing(e)) return [];
+    throw e;
+  });
+  let previous: string | null = null;
+  for (const n of names) {
+    const how = n.type === 'REGISTERED' ? 'from the list' : 'typed';
+    const changes: string = !n.executiveName ? `${previous} removed: now Unassigned` : previous ? `Reassigned from ${previous} to ${n.executiveName} (${how})` : `Assigned to ${n.executiveName} (${how})`;
+    events.push({ at: n.at.toISOString(), kind: 'NAMED', by: n.byName, note: null, changes });
+    previous = n.executiveName;
   }
   return events.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 }

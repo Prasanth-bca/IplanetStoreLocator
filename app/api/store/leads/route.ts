@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { statusOf, summarise, minutesWaiting, reminderLevel } from '@/lib/storeLeads/rules';
 import { ensureReminders, MAX_ROWS, MISSING_MSG, rangeFrom, requireStoreAccess, serializeLead, tableMissing, withLast } from '@/lib/storeLeads/server';
+import { withAssignees } from '@/lib/storeLeads/assignServer';
+import { executiveReport } from '@/lib/storeLeads/assign';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +38,11 @@ export async function GET(request: NextRequest) {
     const waiting = all.filter((l) => !l.firstResponseAt && !l.conversion);
     const status = sp.get('status');
     const leads = status ? all.filter((l) => statusOf(l) === status || (status === 'OVERDUE' && serializeLead(l, now, 'store').overdueFollowUp)) : all;
+    const named = await withAssignees(all.map((l) => serializeLead(l, now, guard.isAdmin ? 'admin' : 'store')));
+    const assignReady = named.length === 0 || named[0].assignee !== undefined;
+    const inRangeIds = new Set(inRange.map((l) => l.id));
+    const shownIds = new Set(leads.map((l) => l.id));
+
     return NextResponse.json({
       serverNow: now.toISOString(),
       range: range.label,
@@ -45,7 +52,8 @@ export async function GET(request: NextRequest) {
       truncated,
       summary: summarise(inRange, now),
       pending: { total: waiting.length, over20: waiting.filter((l) => reminderLevel(l, now) >= 1).length, over40: waiting.filter((l) => reminderLevel(l, now) >= 2).length, longestWaitMinutes: waiting.reduce((m, l) => Math.max(m, minutesWaiting(l.assignedAt, now)), 0) },
-      leads: leads.map((l) => serializeLead(l, now, guard.isAdmin ? 'admin' : 'store')),
+      executives: assignReady ? executiveReport(named.filter((l) => inRangeIds.has(l.id)).map((l) => ({ posCode, conversion: l.conversion, assignee: l.assignee }))) : null,
+      leads: named.filter((l) => shownIds.has(l.id)),
     });
   } catch (error) {
     if (tableMissing(error)) return NextResponse.json({ error: MISSING_MSG, tableMissing: true }, { status: 503 });

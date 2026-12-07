@@ -403,6 +403,7 @@ model StoreLead {
   activities      LeadActivity[]
   notifications   LeadNotification[]
   careSource      CareLeadSource?
+  assignments     LeadAssignment[]
 
   @@index([posCode, assignedAt])
   @@index([sharedById, assignedAt])
@@ -437,6 +438,41 @@ model CareLeadSource {
 
   @@index([fromPosCode])
   @@map("care_lead_sources")
+}
+
+/// The executive names a store or centre can pick from. Names only: these are not logins.
+model StoreExecutive {
+  id        String   @id @default(cuid())
+  posCode   String   @map("pos_code")
+  name      String
+  /// Lowercased name, so the same person is not listed twice.
+  nameKey   String   @map("name_key")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([posCode, nameKey])
+  @@map("store_executives")
+}
+
+/// Who is handling a lead. Every change adds a row; the highest seq is the current one, so this is also the history.
+/// The unique (lead, seq) stops two people assigning at the same moment.
+model LeadAssignment {
+  id            String    @id @default(cuid())
+  storeLeadId   String    @map("store_lead_id")
+  seq           Int
+  /// Null when the name was removed (unassigned again).
+  executiveName String?   @map("executive_name")
+  /// "REGISTERED" (picked from the list) | "MANUAL" (typed) | "NONE"
+  type          String
+  executiveId   String?   @map("executive_id")
+  byUserId      String?   @map("by_user_id")
+  /// The login that recorded it (a shared store login does not identify the individual).
+  byName        String    @map("by_name")
+  at            DateTime  @default(now())
+  storeLead     StoreLead @relation(fields: [storeLeadId], references: [id], onDelete: Cascade)
+
+  @@unique([storeLeadId, seq])
+  @@map("lead_assignments")
 }
 
 /// The follow-up history of a lead: every remark and status change, kept in full (never overwritten).
