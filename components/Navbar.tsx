@@ -72,13 +72,13 @@ export const Navbar: React.FC = () => {
       <div className="w-full px-4 sm:px-6 lg:px-8 2xl:px-12 min-h-16 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {/* Brand */}
         <Link href="/locator" className="self-stretch -my-2 flex items-center gap-3 group shrink-0">
-          {/* Hanging sky-blue ribbon flush with the top edge of the browser/navbar */}
+          {/* Hanging black ribbon flush with the top edge of the browser/navbar */}
           <div className="self-start flex items-start">
             <div
               style={{ clipPath: 'polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%)' }}
-              className="w-12 h-[60px] pt-2 pb-3.5 flex items-center justify-center bg-[linear-gradient(180deg,#7dd3fc_0%,#bae6fd_28%,#e0f2fe_55%,#7dd3fc_100%)] shadow-[inset_0_4px_6px_-2px_rgba(15,23,42,0.22)] drop-shadow-sm transition-transform duration-150 origin-top group-hover:scale-105"
+              className="w-12 h-[60px] pt-2 pb-3.5 flex items-center justify-center bg-[linear-gradient(180deg,#18181b_0%,#27272a_32%,#18181b_68%,#09090b_100%)] shadow-[inset_0_4px_6px_-2px_rgba(0,0,0,0.45)] drop-shadow-sm transition-transform duration-150 origin-top group-hover:scale-105"
             >
-              <BrandMark size={36} className="rounded-lg shadow-sm" />
+              <BrandMark size={36} className="rounded-lg" />
             </div>
           </div>
           <div className="flex flex-col leading-none">
