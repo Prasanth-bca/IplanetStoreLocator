@@ -3,10 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Settings, LogOut, Home, Calculator, ExternalLink } from 'lucide-react';
+import { Settings, LogOut, Home, Calculator, ExternalLink, TrendingUp } from 'lucide-react';
 import { CalculatorModal } from '@/components/CalculatorModal';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { BrandMark } from '@/components/BrandMark';
+import { canAccess } from '@/lib/access';
 import { resetCurrentUser, useCurrentUser } from '@/lib/useCurrentUser';
 
 const QUICK_LINKS = [
@@ -25,6 +26,26 @@ export const Navbar: React.FC = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [calcOpen, setCalcOpen] = useState(false);
   const { user } = useCurrentUser();
+  const [marketAllowed, setMarketAllowed] = useState(false);
+
+  useEffect(() => {
+    if (!user || !canAccess(user.role, '/market')) {
+      setMarketAllowed(false);
+      return;
+    }
+    if (user.role === 'ADMIN') {
+      setMarketAllowed(true);
+      return;
+    }
+    let cancelled = false;
+    fetch('/api/market/access')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => !cancelled && setMarketAllowed(Boolean(d?.allowed)))
+      .catch(() => !cancelled && setMarketAllowed(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10);
@@ -50,11 +71,14 @@ export const Navbar: React.FC = () => {
     >
       <div className="w-full px-4 sm:px-6 lg:px-8 2xl:px-12 min-h-16 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {/* Brand */}
-        <Link href="/locator" className="flex items-center gap-3 group shrink-0">
-          {/* logo mark: a half-cut apple */}
-          <div className="relative">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-pal-bar-dark to-pal-brand-dark flex items-center justify-center shadow-md group-hover:shadow-lg transition-all group-hover:scale-105">
-              <BrandMark size={36} className="rounded-xl" />
+        <Link href="/locator" className="self-stretch -my-2 flex items-center gap-3 group shrink-0">
+          {/* Hanging sky-blue ribbon flush with the top edge of the browser/navbar */}
+          <div className="self-start flex items-start">
+            <div
+              style={{ clipPath: 'polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%)' }}
+              className="w-12 h-[60px] pt-2 pb-3.5 flex items-center justify-center bg-[linear-gradient(180deg,#7dd3fc_0%,#bae6fd_28%,#e0f2fe_55%,#7dd3fc_100%)] shadow-[inset_0_4px_6px_-2px_rgba(15,23,42,0.22)] drop-shadow-sm transition-transform duration-150 origin-top group-hover:scale-105"
+            >
+              <BrandMark size={36} className="rounded-lg shadow-sm" />
             </div>
           </div>
           <div className="flex flex-col leading-none">
@@ -78,8 +102,15 @@ export const Navbar: React.FC = () => {
           ))}
         </nav>
 
-        {/* Right: calculator, links, one aligned group */}
+        {/* Right: calculator, market price, links, one aligned group */}
         <div className="flex items-center gap-2">
+          {marketAllowed && (
+            <Link href="/market" className={BAR_BTN} title="Market Price & Offers">
+              <TrendingUp className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Market Price</span>
+            </Link>
+          )}
+
           <button type="button" onClick={() => setCalcOpen(true)} className={BAR_BTN} aria-haspopup="dialog" aria-label="Calculator" title="Calculator">
             <Calculator className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Calculator</span>

@@ -1163,7 +1163,7 @@ body::after {
 :root.dark .offer-theme-locked [class*="dark:bg-zinc-900"] {
   background-color: rgba(255, 255, 255, 0.92);
   color: #111827;
-  border-color: rgba(209, 250, 229, 0.9);
+  border-color: rgba(186, 230, 253, 0.95);
 }
 :root.dark .offer-theme-locked [class*="dark:bg-zinc-800"] {
   background-color: rgba(243, 244, 246, 0.9);
@@ -1188,6 +1188,10 @@ body::after {
 :root.dark .offer-theme-locked [class*="dark:bg-blue-950"] {
   background-color: #eff6ff;
   color: #1d4ed8;
+}
+:root.dark .offer-theme-locked [class*="dark:bg-emerald-950"] {
+  background-color: #ecfdf5;
+  color: #047857;
 }
 .login-submit { background: var(--ls-btn-bg, #fff); color: var(--ls-btn-fg, rgb(var(--pal-brand-dark))); }
 .login-submit:hover:not(:disabled) { filter: brightness(1.06); }

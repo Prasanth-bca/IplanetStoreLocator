@@ -8,6 +8,7 @@ import { InteractiveMap } from '@/components/InteractiveMap';
 import { OffersProvider } from '@/components/offers/OffersContext';
 import { StoreOffersPanel } from '@/components/offers/StoreOffersPanel';
 import { BankOffersPanel } from '@/components/offers/BankOffersPanel';
+import { MarketPricePanel } from '@/components/offers/MarketPricePanel';
 import { SearchResponse } from '@/types/store';
 import { AlertCircle, Store as StoreIcon, ShieldAlert, Sparkles, Loader2, Navigation2 } from 'lucide-react';
 
@@ -96,7 +97,7 @@ export default function LocatorPage() {
 
   return (
     <OffersProvider>
-    <div className="min-h-screen flex flex-col bg-pal-page dark:bg-pal-page-dark text-pal-ink dark:text-pal-page transition-colors duration-200">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#dce6f4] via-[#e9eff8] to-[#dbe5f2] dark:bg-none dark:bg-pal-page-dark text-pal-ink dark:text-pal-page transition-colors duration-200">
       <Navbar />
 
       {/* Main Content Area: offers on the left; finder, results and map on the right */}
@@ -118,6 +119,7 @@ export default function LocatorPage() {
         <aside className="area-offers space-y-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1" aria-label="Offers">
           <StoreOffersPanel />
           <BankOffersPanel />
+          <MarketPricePanel />
         </aside>
 
         <div className="area-results">
