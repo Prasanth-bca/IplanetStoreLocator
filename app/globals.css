@@ -1163,7 +1163,7 @@ body::after {
 :root.dark .offer-theme-locked [class*="dark:bg-zinc-900"] {
   background-color: rgba(255, 255, 255, 0.92);
   color: #111827;
-  border-color: rgba(186, 230, 253, 0.95);
+  border-color: rgba(209, 250, 229, 0.9);
 }
 :root.dark .offer-theme-locked [class*="dark:bg-zinc-800"] {
   background-color: rgba(243, 244, 246, 0.9);
