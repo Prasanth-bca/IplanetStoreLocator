@@ -23,9 +23,10 @@ test('CEC and store logins gained nothing', () => {
   assert.ok(canAccess('STORE', '/store-leads') && canAccess('STORE', '/api/store/leads/x', 'PATCH') && !canAccess('STORE', '/api/store-leads', 'POST') && !canAccess('STORE', '/share-lead'));
 });
 
-test('only an admin chooses the destination category', () => {
+test('admin and CEC users choose the destination category; service users stay on Care', () => {
   assert.equal(shareCategory('SERVICE', 'Retail'), 'Care');
-  assert.equal(shareCategory('SALES', 'Care'), 'Retail');
+  assert.equal(shareCategory('SALES', 'Care'), 'Care');
+  assert.equal(shareCategory('SALES'), 'Retail');
   assert.equal(shareCategory('ADMIN', 'Care'), 'Care');
   assert.equal(shareCategory('ADMIN'), 'Retail');
 });

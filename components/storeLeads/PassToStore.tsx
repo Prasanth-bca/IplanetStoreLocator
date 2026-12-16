@@ -22,7 +22,7 @@ function placesWithLogin(category: string): Promise<Set<string> | null> {
   return promise;
 }
 
-/** "Pass lead" button + inline form inside a card: Admin / CEC logins on retail stores, Admin / Service logins on Care centres. */
+/** "Pass lead" button + inline form inside a card: Admin / CEC logins on retail stores and Care centres, Admin / Service logins on Care centres. */
 export function PassToStore({ posCode, storeName, category }: { posCode: string; storeName: string; category: string }) {
   const { user } = useCurrentUser();
   const [open, setOpen] = useState(false);
@@ -38,7 +38,7 @@ export function PassToStore({ posCode, storeName, category }: { posCode: string;
 
   const care = category === 'Care';
   const place = care ? 'centre' : 'store';
-  const allowed = user?.role === 'ADMIN' || user?.role === (care ? 'SERVICE' : 'SALES');
+  const allowed = user?.role === 'ADMIN' || user?.role === 'SALES' || (care && user?.role === 'SERVICE');
   useEffect(() => {
     if (!open) return;
     placesWithLogin(category).then((set) => setHasLogin(set ? set.has(posCode) : null));

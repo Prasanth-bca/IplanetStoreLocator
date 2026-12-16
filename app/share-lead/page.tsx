@@ -28,9 +28,9 @@ const newClientId = () => (typeof crypto !== 'undefined' && 'randomUUID' in cryp
 export default function ShareLeadPage() {
   const { user } = useCurrentUser();
   const today = useMemo(() => todayInIndia(), []);
-  // Service users share with Care centres, CEC users with Retail stores; an admin picks.
+  // Service users share with Care centres; Admin and CEC users may pick Retail stores or Service Centres.
   const [picked, setPicked] = useState<'Retail' | 'Care'>('Retail');
-  const category = user?.role === 'SERVICE' ? 'Care' : user?.role === 'ADMIN' ? picked : 'Retail';
+  const category = user?.role === 'SERVICE' ? 'Care' : (user?.role === 'ADMIN' || user?.role === 'SALES') ? picked : 'Retail';
   const care = category === 'Care';
   const place = care ? 'Service Centre' : 'store';
   const [ownPosCode, setOwnPosCode] = useState<string | null>(null);
@@ -146,7 +146,7 @@ export default function ShareLeadPage() {
       </header>
 
       <main className="w-full space-y-5 px-4 py-6 sm:px-6 lg:px-8 2xl:px-12">
-        {user?.role === 'ADMIN' && (
+        {(user?.role === 'ADMIN' || user?.role === 'SALES') && (
           <div role="group" aria-label="Send to" className="inline-flex rounded-xl bg-gray-100 p-0.5 dark:bg-zinc-800">
             {([['Retail', 'Retail stores'], ['Care', 'Service Centres']] as const).map(([k, label]) => (
               <button key={k} type="button" aria-pressed={picked === k} onClick={() => { setPicked(k); setData(null); setDone(null); setErrors([]); }} className={`rounded-lg px-4 py-1.5 text-xs font-bold transition ${picked === k ? 'bg-white text-blue-700 shadow-sm dark:bg-zinc-700 dark:text-blue-300' : 'text-gray-600 dark:text-gray-400'}`}>{label}</button>

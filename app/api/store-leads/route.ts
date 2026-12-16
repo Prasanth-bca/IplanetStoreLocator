@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     if (auth.user.role === 'SERVICE' && !from) return NextResponse.json({ errors: ['This login is not linked to a Service Centre. Ask the admin.'] }, { status: 403 });
 
     // The destination's name and category also come from the database.
-    const only = auth.user.role === 'ADMIN' ? {} : { category: shareCategory(auth.user.role) };
+    const only = auth.user.role === 'ADMIN' || auth.user.role === 'SALES' ? {} : { category: shareCategory(auth.user.role) };
     const store = await prisma.store.findFirst({
       where: { posCode: { equals: d.posCode, mode: 'insensitive' }, status: 'Active', ...only },
       select: { posCode: true, storeName: true, category: true },
