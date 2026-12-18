@@ -2,17 +2,23 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { PALETTE_KEY, PALETTES } from '@/lib/palettes';
+import { DoomsdaySpellOverlay } from '@/components/DoomsdaySpellOverlay';
+import { DoomsdayThunderBackdrop } from '@/components/DoomsdayThunderBackdrop';
 
 type Theme = 'light' | 'dark';
 const VALID_PALETTES = new Set(PALETTES.map((p) => p.id));
 
 function applyGlobalPalette(id: string) {
   if (!VALID_PALETTES.has(id)) return;
+  const prev = document.documentElement.getAttribute('data-palette');
   document.documentElement.setAttribute('data-palette', id);
   try {
     localStorage.setItem(PALETTE_KEY, id);
   } catch {
     /* ignore storage failures */
+  }
+  if (id === 'doomsday' && prev !== 'doomsday') {
+    window.dispatchEvent(new CustomEvent('iplanet-doomsday-spell', { detail: { mode: 'intro' } }));
   }
 }
 
@@ -106,11 +112,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
+    if (document.documentElement.getAttribute('data-palette') === 'doomsday') {
+      window.dispatchEvent(new CustomEvent('iplanet-doomsday-spell', { detail: { mode: next } }));
+    }
   };
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+      <DoomsdayThunderBackdrop />
       {children}
+      <DoomsdaySpellOverlay />
     </ThemeContext.Provider>
   );
 }

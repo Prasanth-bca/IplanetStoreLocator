@@ -97,11 +97,11 @@ export default function LocatorPage() {
 
   return (
     <OffersProvider>
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#dce6f4] via-[#e9eff8] to-[#dbe5f2] dark:bg-none dark:bg-pal-page-dark text-pal-ink dark:text-pal-page transition-colors duration-200">
+    <div className="locator-bg-shell min-h-screen flex flex-col bg-gradient-to-br from-[#dce6f4] via-[#e9eff8] to-[#dbe5f2] dark:bg-none dark:bg-pal-page-dark text-pal-ink dark:text-pal-page transition-colors duration-200">
       <Navbar />
 
       {/* Main Content Area: offers on the left; finder, results and map on the right */}
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 2xl:px-12 py-6">
+      <main className="relative z-[2] flex-1 w-full px-4 sm:px-6 lg:px-8 2xl:px-12 py-6">
        <div className="locator-grid">
         <div className="area-search">
           <SearchHero

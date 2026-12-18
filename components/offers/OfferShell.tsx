@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { useOffers } from '@/components/offers/OffersContext';
 
@@ -68,10 +68,40 @@ function MarketTrendDeco({ className = '' }: { className?: string }) {
   );
 }
 
+/** Realistic 3D metallic silver-and-emerald Avengers-style emblem blended cleanly onto dark shells. */
+function DoomsdayPosterLogo({ className = '' }: { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/images/doomsday-emblem.jpg"
+      alt=""
+      draggable={false}
+      className={`mix-blend-screen select-none object-contain ${className}`}
+    />
+  );
+}
+
+/** Watches `<html data-palette="...">` so OfferShell switches to the dedicated Doomsday redesign live. */
+function useIsDoomsday(): boolean {
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    const check = () => setActive(document.documentElement.getAttribute('data-palette') === 'doomsday');
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette'] });
+    window.addEventListener('iplanet-palette-changed', check);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('iplanet-palette-changed', check);
+    };
+  }, []);
+  return active;
+}
+
 /**
  * Frame shared by the Store Offers, Bank Offers, and Market Price panels. Festive looks ("Diwali" warm gold,
- * "December" Winter Sale sky-to-royal blue) and the label appear only while a campaign is running.
- * `variant="market"` gives the Market Price box its own competitor-comparison slate theme.
+ * "December" frosted winter evergreen) appear when a campaign is running, `variant="market"` uses the
+ * competitor slate look, and `Doomsday Arcane` completely switches all three shells to its own dark armor design.
  */
 export function OfferShell({
   title,
@@ -87,12 +117,74 @@ export function OfferShell({
   children: React.ReactNode;
 }) {
   const { load } = useOffers();
+  const isDoomsday = useIsDoomsday();
   const campaign = load.status === 'ready' ? load.data.campaign : null;
   const theme = campaign?.theme;
   const isMarket = variant === 'market';
+  const label = isMarket ? (badgeLabel ?? 'Competitive Prices') : (campaign?.label || null);
+
+  if (isDoomsday) {
+    const isBank = title.toLowerCase().includes('bank');
+    const shellImage = isMarket
+      ? '/images/doomsday-market-bg.jpg'
+      : isBank
+      ? '/images/doomsday-bank-bg.jpg'
+      : '/images/doomsday-strike.webp';
+
+    return (
+      <section
+        aria-label={title}
+        className="doomsday-shell relative overflow-hidden rounded-3xl border border-green-500/45 bg-[#010302] p-5 text-green-50 shadow-[0_14px_38px_-12px_rgba(0,0,0,0.9),0_0_24px_-10px_rgba(22,163,74,0.45),inset_0_1px_0_rgba(209,213,219,0.18)] [color-scheme:dark]"
+      >
+        {/* Dedicated Doomsday poster artwork per shell */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={shellImage}
+          alt=""
+          draggable={false}
+          className={`pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55 ${
+            !isMarket && !isBank ? 'object-[center_20%]' : 'object-center'
+          }`}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.72)_0%,rgba(2,12,6,0.48)_48%,rgba(0,0,0,0.88)_100%)]"
+        />
+        {/* Static Avengers: Doomsday poster framing & 3D metallic emblem */}
+        <span aria-hidden className="pointer-events-none absolute left-2.5 top-2.5 h-3 w-3 border-l-2 border-t-2 border-zinc-300/60 rounded-tl-sm" />
+        <span aria-hidden className="pointer-events-none absolute right-2.5 top-2.5 h-3 w-3 border-r-2 border-t-2 border-zinc-300/60 rounded-tr-sm" />
+        <span aria-hidden className="pointer-events-none absolute bottom-2.5 left-2.5 h-3 w-3 border-b-2 border-l-2 border-green-500/60 rounded-bl-sm" />
+        <span aria-hidden className="pointer-events-none absolute bottom-2.5 right-2.5 h-3 w-3 border-b-2 border-r-2 border-green-500/60 rounded-br-sm" />
+        <DoomsdayPosterLogo className="pointer-events-none absolute right-2.5 top-2 h-16 w-16 opacity-95" />
+
+        <div className="relative">
+          <p className="doomsday-poster-kicker mb-0.5 pr-16 text-[11px] font-bold uppercase tracking-[0.28em] text-green-400/90">
+            AVENGERS · DOOMSDAY
+          </p>
+          <div className="mb-3 flex flex-wrap items-center gap-2.5 pr-16">
+            <h2 className="doomsday-poster-title flex items-center gap-2.5 text-lg font-extrabold uppercase tracking-[0.12em]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-green-500/45 bg-green-950/90 text-green-300">
+                {icon}
+              </span>
+              <span className="bg-gradient-to-b from-white via-zinc-200 to-green-300 bg-clip-text text-transparent">
+                {title}
+              </span>
+            </h2>
+            {label && (
+              <span className="doomsday-poster-badge rounded border border-green-400/45 bg-green-950/95 px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.14em] text-green-300">
+                {label}
+              </span>
+            )}
+          </div>
+          <div aria-hidden className="mb-3.5 h-px w-full bg-gradient-to-r from-green-500/60 via-zinc-300/45 to-transparent" />
+          <div className="doomsday-shell-body">{children}</div>
+        </div>
+      </section>
+    );
+  }
+
   const isDiwali = !isMarket && theme === 'Diwali';
   const isDecember = !isMarket && theme === 'December';
-  const label = isMarket ? (badgeLabel ?? 'Competitive Prices') : (campaign?.label || null);
 
   const frameClass = isMarket
     ? 'offer-theme-locked border-slate-400/60 ring-1 ring-slate-300/60 bg-[linear-gradient(180deg,#1e293b_0%,#64748b_24%,#cbd5e1_58%,#e2e8f0_82%,#f1f5f9_100%)] shadow-[0_12px_36px_-12px_rgba(15,23,42,0.28)] [color-scheme:light]'
