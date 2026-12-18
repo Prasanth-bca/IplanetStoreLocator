@@ -15,13 +15,14 @@ function apply(id: string) {
   window.dispatchEvent(new CustomEvent('iplanet-palette-changed', { detail: id }));
 }
 
-/** Theme menu: Admins update the global default for everyone; other users save a personal theme locally. */
+/** Theme menu: every user (including each Admin) saves their own personal theme locally; Admins also have an optional "Set as global default" button. */
 export function PalettePicker() {
   const { user } = useCurrentUser();
   const isAdmin = user?.role === 'ADMIN';
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState(DEFAULT_PALETTE);
   const [saving, setSaving] = useState(false);
+  const [globalSaved, setGlobalSaved] = useState(false);
   const [alignRight, setAlignRight] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -62,40 +63,31 @@ export function PalettePicker() {
     };
   }, [open]);
 
-  const choose = async (id: string) => {
-    const prev = current;
+  const choose = (id: string) => {
     apply(id);
     setCurrent(id);
+    setGlobalSaved(false);
     setOpen(false);
-
-    if (!isAdmin) {
-      try {
-        localStorage.setItem(USER_PALETTE_KEY, id);
-      } catch {
-        /* ignore storage failures */
-      }
-      return;
-    }
-
     try {
-      localStorage.removeItem(USER_PALETTE_KEY);
+      localStorage.setItem(USER_PALETTE_KEY, id);
     } catch {
-      /* ignore */
+      /* ignore storage failures */
     }
+  };
+
+  const saveGlobalDefault = async () => {
+    if (!isAdmin || saving) return;
     setSaving(true);
+    setGlobalSaved(false);
     try {
       const res = await fetch('/api/theme', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ palette: id }),
+        body: JSON.stringify({ palette: current }),
       });
-      if (!res.ok) {
-        apply(prev);
-        setCurrent(prev);
-      }
+      if (res.ok) setGlobalSaved(true);
     } catch {
-      apply(prev);
-      setCurrent(prev);
+      /* ignore network errors */
     } finally {
       setSaving(false);
     }
@@ -145,13 +137,19 @@ export function PalettePicker() {
               {current === p.id && <Check className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />}
             </button>
           ))}
-          <p className="px-3 pb-2 pt-1.5 text-[11px] text-gray-400">
-            {saving
-              ? 'Saving for all users…'
-              : isAdmin
-              ? 'Applies to all users across every login. Light and dark mode work with every theme.'
-              : 'Saved for your browser. Light and dark mode work with every theme.'}
+          <p className="px-3 pb-1.5 pt-1.5 text-[11px] text-gray-400">
+            Saved for your session only — won’t change other users or admins.
           </p>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={saveGlobalDefault}
+              disabled={saving}
+              className="mx-2 mb-1.5 w-[calc(100%-1rem)] rounded-lg border border-gray-200 dark:border-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800 disabled:opacity-50"
+            >
+              {saving ? 'Updating default…' : globalSaved ? 'Updated default for new logins' : 'Set as default for new logins'}
+            </button>
+          )}
         </div>
       )}
     </div>
