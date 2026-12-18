@@ -4,7 +4,7 @@ import { BrandRibbon } from '@/components/BrandMark';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, KeyRound, LogOut, MapPin, MessageCircle, Package, Settings, Tag, Users, type LucideIcon, Bot, NotebookPen, Share2, Inbox, TrendingDown } from 'lucide-react';
+import { ArrowRight, Building2, KeyRound, LogOut, MapPin, MessageCircle, Package, Receipt, Settings, ShoppingBag, Tag, Users, Wrench, type LucideIcon, Bot, NotebookPen, Share2, Inbox, TrendingDown } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { PalettePicker } from '@/components/PalettePicker';
 import { useCurrentUser, resetCurrentUser } from '@/lib/useCurrentUser';
@@ -30,6 +30,38 @@ const FINDER: Destination = {
 };
 
 const TOOLS: Destination[] = [
+  {
+    roles: ['ADMIN', 'SALES'],
+    href: '/crm',
+    title: 'Company CRM',
+    description: 'Open and operate the iPlanet Company CRM directly inside CEC Connect using your CRM credentials.',
+    Icon: Building2,
+    tint: 'bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400',
+  },
+  {
+    roles: ['ADMIN', 'SALES'],
+    href: '/gsx',
+    title: 'GSX',
+    description: 'Apple Global Service Exchange (gsx2.apple.com) embedded view inside CEC Connect.',
+    Icon: Wrench,
+    tint: 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200',
+  },
+  {
+    roles: ['ADMIN', 'SALES'],
+    href: '/invoices',
+    title: 'Invoices',
+    description: 'eShopaid Invoices & Billing (consolidated.eshopaid.com) embedded view inside CEC Connect.',
+    Icon: Receipt,
+    tint: 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400',
+  },
+  {
+    roles: ['ADMIN', 'SALES'],
+    href: '/ecom',
+    title: 'ECOM',
+    description: 'Shopify Admin Orders (admin.shopify.com) embedded view inside CEC Connect.',
+    Icon: ShoppingBag,
+    tint: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400',
+  },
   {
     roles: ['ADMIN', 'SALES', 'STORE'],
     href: '/market',

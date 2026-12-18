@@ -11,10 +11,10 @@ import { BrandRibbon } from '@/components/BrandMark';
 import { canAccess } from '@/lib/access';
 import { resetCurrentUser, useCurrentUser } from '@/lib/useCurrentUser';
 
-const QUICK_LINKS = [
+const QUICK_LINKS: { label: string; href: string; internal?: boolean }[] = [
   { label: 'iPlanet.One', href: 'https://iplanet.one/' },
   { label: 'Apple.In', href: 'https://www.apple.com/in/?cid-oas-in-domains-apple.in/' },
-  { label: 'CRM', href: 'https://carecrm.iplanet.one/#/authentication/signin' },
+  { label: 'CRM', href: '/crm', internal: true },
   { label: 'GSX', href: 'https://idmsa.apple.com/IDMSWebAuth/signin?appIdKey=56d0803270308d5042fac8647e21e41e5028903d62a009366450bb6b52a32bf3&rv=1&relayState=Lw==&language=GB-EN-' },
 ];
 
@@ -87,12 +87,18 @@ export const Navbar: React.FC = () => {
 
         {/* Left: quick links to the other tools, each opens in a new tab. Own row on small screens. */}
         <nav aria-label="Quick links" className="order-last lg:order-none flex w-full lg:w-auto lg:flex-1 items-center gap-2 overflow-x-auto lg:overflow-visible">
-          {QUICK_LINKS.map((l) => (
-            <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className={BAR_BTN}>
-              {l.label}
-              <ExternalLink className="w-3 h-3 opacity-60" />
-            </a>
-          ))}
+          {QUICK_LINKS.map((l) =>
+            l.internal ? (
+              <Link key={l.label} href={l.href} className={BAR_BTN}>
+                {l.label}
+              </Link>
+            ) : (
+              <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className={BAR_BTN}>
+                {l.label}
+                <ExternalLink className="w-3 h-3 opacity-60" />
+              </a>
+            )
+          )}
         </nav>
 
         {/* Right: calculator, market price, links, one aligned group */}
