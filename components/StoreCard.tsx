@@ -80,16 +80,18 @@ function waUrl(phone: string | null, storeName: string): string {
   return num ? `https://wa.me/91${num.replace(/^91/, '')}?text=${msg}` : '';
 }
 
-/** Build the plain-text share message. `locationText` is "Click Here" when `url` is passed separately. */
-function buildShareMessage(locationText: string): string {
+/** Build the plain-text share message with the store's dynamic Google Maps link. */
+function buildShareMessage(mapsUrl: string): string {
   return [
-    'Hello Sir/ Madam,',
+    'Hello,',
     '',
-    'Greetings from iPlanet 👋',
+    'Greetings from iPlanet.',
     '',
-    'Thank you for reaching out to us. Kindly visit our store using the location below for further assistance:',
+    'Thank you for reaching out to us.',
     '',
-    `📍 Location: ${locationText}`,
+    'We would be delighted to assist you. Kindly visit our store using the location shared below for further assistance.',
+    '',
+    `📍 Store Location: ${mapsUrl}`,
     '',
     'We look forward to assisting you.',
     '',
@@ -98,14 +100,15 @@ function buildShareMessage(locationText: string): string {
   ].join('\n');
 }
 
-/** Build rich HTML so email clients (like Gmail) paste "Click Here" as a real clickable hyperlink. */
+/** Build rich HTML so email clients (like Gmail) paste a clickable store location link. */
 function buildShareHtml(mapsUrl: string): string {
   const safeUrl = mapsUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   return [
-    '<p>Hello Sir/ Madam,</p>',
-    '<p>Greetings from iPlanet 👋</p>',
-    '<p>Thank you for reaching out to us. Kindly visit our store using the location below for further assistance:</p>',
-    `<p>📍 Location: <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">Click Here</a></p>`,
+    '<p>Hello,</p>',
+    '<p>Greetings from iPlanet.</p>',
+    '<p>Thank you for reaching out to us.</p>',
+    '<p>We would be delighted to assist you. Kindly visit our store using the location shared below for further assistance.</p>',
+    `<p>📍 Store Location: <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeUrl}</a></p>`,
     '<p>We look forward to assisting you.</p>',
     '<p>Best regards,<br/>iPlanet Team</p>',
   ].join('');
