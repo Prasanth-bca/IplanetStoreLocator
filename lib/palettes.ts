@@ -22,6 +22,7 @@ export const PALETTES: PaletteOption[] = [
 
 export const DEFAULT_PALETTE = 'purple';
 export const PALETTE_KEY = 'iplanet-palette';
+export const USER_PALETTE_KEY = 'iplanet-palette-user';
 
 /** Runs in <head> before the page paints, so the saved palette never flashes the default one. */
 export const PALETTE_BOOT_SCRIPT = `try{var p=localStorage.getItem('${PALETTE_KEY}');if(p&&/^[a-z0-9-]+$/.test(p))document.documentElement.setAttribute('data-palette',p)}catch(e){}`;

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, KeyRound, LogOut, MapPin, MessageCircle, Package, Settings, Tag, Users, type LucideIcon, Bot, NotebookPen, Share2, Inbox, TrendingDown } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { PalettePicker } from '@/components/PalettePicker';
 import { useCurrentUser, resetCurrentUser } from '@/lib/useCurrentUser';
 import { ROLE_LABEL, type Role } from '@/lib/access';
 
@@ -246,6 +247,7 @@ export default function HomePage() {
             >
               <KeyRound className="w-4 h-4" />
             </Link>
+            <PalettePicker />
             <ThemeToggle />
             <button
               onClick={logout}

@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Palette } from 'lucide-react';
-import { DEFAULT_PALETTE, PALETTES, PALETTE_KEY } from '@/lib/palettes';
+import { DEFAULT_PALETTE, PALETTES, PALETTE_KEY, USER_PALETTE_KEY } from '@/lib/palettes';
+import { useCurrentUser } from '@/lib/useCurrentUser';
 
 function apply(id: string) {
   document.documentElement.setAttribute('data-palette', id);
@@ -14,8 +15,10 @@ function apply(id: string) {
   window.dispatchEvent(new CustomEvent('iplanet-palette-changed', { detail: id }));
 }
 
-/** Admin theme menu: choose the global colour palette for all users across every login. */
+/** Theme menu: Admins update the global default for everyone; other users save a personal theme locally. */
 export function PalettePicker() {
+  const { user } = useCurrentUser();
+  const isAdmin = user?.role === 'ADMIN';
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState(DEFAULT_PALETTE);
   const [saving, setSaving] = useState(false);
@@ -23,6 +26,18 @@ export function PalettePicker() {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const localOverride = (() => {
+      try {
+        return localStorage.getItem(USER_PALETTE_KEY);
+      } catch {
+        return null;
+      }
+    })();
+    if (localOverride) {
+      apply(localOverride);
+      setCurrent(localOverride);
+      return;
+    }
     setCurrent(document.documentElement.getAttribute('data-palette') || DEFAULT_PALETTE);
     fetch('/api/theme', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
@@ -52,6 +67,21 @@ export function PalettePicker() {
     apply(id);
     setCurrent(id);
     setOpen(false);
+
+    if (!isAdmin) {
+      try {
+        localStorage.setItem(USER_PALETTE_KEY, id);
+      } catch {
+        /* ignore storage failures */
+      }
+      return;
+    }
+
+    try {
+      localStorage.removeItem(USER_PALETTE_KEY);
+    } catch {
+      /* ignore */
+    }
     setSaving(true);
     try {
       const res = await fetch('/api/theme', {
@@ -116,7 +146,11 @@ export function PalettePicker() {
             </button>
           ))}
           <p className="px-3 pb-2 pt-1.5 text-[11px] text-gray-400">
-            {saving ? 'Saving for all users…' : 'Applies to all users across every login. Light and dark mode work with every theme.'}
+            {saving
+              ? 'Saving for all users…'
+              : isAdmin
+              ? 'Applies to all users across every login. Light and dark mode work with every theme.'
+              : 'Saved for your browser. Light and dark mode work with every theme.'}
           </p>
         </div>
       )}

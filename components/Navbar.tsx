@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Settings, LogOut, Home, Calculator, ExternalLink, TrendingUp } from 'lucide-react';
 import { CalculatorModal } from '@/components/CalculatorModal';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { PalettePicker } from '@/components/PalettePicker';
 import { BrandRibbon } from '@/components/BrandMark';
 import { canAccess } from '@/lib/access';
 import { resetCurrentUser, useCurrentUser } from '@/lib/useCurrentUser';
@@ -135,6 +136,7 @@ export const Navbar: React.FC = () => {
             <span className="hidden sm:inline">Logout</span>
           </button>
 
+          <PalettePicker />
           <ThemeToggle />
         </div>
       </div>

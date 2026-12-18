@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { PALETTE_KEY, PALETTES } from '@/lib/palettes';
+import { PALETTE_KEY, PALETTES, USER_PALETTE_KEY } from '@/lib/palettes';
 import { DoomsdaySpellOverlay } from '@/components/DoomsdaySpellOverlay';
 import { DoomsdayThunderBackdrop } from '@/components/DoomsdayThunderBackdrop';
 
@@ -58,6 +58,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     const syncPalette = async () => {
       try {
+        // Respect a user's personal theme choice if they picked one locally.
+        const localOverride = localStorage.getItem(USER_PALETTE_KEY);
+        if (localOverride && VALID_PALETTES.has(localOverride)) {
+          applyGlobalPalette(localOverride);
+          return;
+        }
         const res = await fetch('/api/theme', { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
