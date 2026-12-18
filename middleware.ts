@@ -11,7 +11,13 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // The cron URL has no browser session: it checks its own secret in the route.
-  if (pathname === '/login' || pathname === '/api/login' || pathname === '/api/cron/lead-reminders') {
+  // GET /api/theme is public so the login page and every signed-in role share the admin's chosen theme.
+  if (
+    pathname === '/login' ||
+    pathname === '/api/login' ||
+    pathname === '/api/cron/lead-reminders' ||
+    (pathname === '/api/theme' && (request.method === 'GET' || request.method === 'HEAD'))
+  ) {
     return NextResponse.next();
   }
 

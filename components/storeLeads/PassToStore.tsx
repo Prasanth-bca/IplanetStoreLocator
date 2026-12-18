@@ -22,10 +22,10 @@ function placesWithLogin(category: string): Promise<Set<string> | null> {
   return promise;
 }
 
-/** Who may pass a lead: Admin / CEC logins to retail stores, Admin / Service logins to Care centres. */
+/** Who may pass a lead: Admin and CEC logins to retail stores and Care centres, Service logins to Care centres only. */
 export function useCanPassLead(category: string | undefined): boolean {
   const { user } = useCurrentUser();
-  return !!category && (user?.role === 'ADMIN' || user?.role === (category === 'Care' ? 'SERVICE' : 'SALES'));
+  return !!category && (user?.role === 'ADMIN' || user?.role === 'SALES' || (category === 'Care' && user?.role === 'SERVICE'));
 }
 
 /** "Pass lead" button + inline form inside a store card. */

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Palette } from 'lucide-react';
-import { DEFAULT_PALETTE, PALETTES, PALETTE_KEY } from '@/lib/palettes';
+import { DEFAULT_PALETTE, PALETTES, PALETTE_KEY, USER_PALETTE_KEY } from '@/lib/palettes';
 
 function apply(id: string) {
   document.documentElement.setAttribute('data-palette', id);
@@ -11,9 +11,10 @@ function apply(id: string) {
   } catch {
     /* private mode: the choice just lasts until the page is closed */
   }
+  window.dispatchEvent(new CustomEvent('iplanet-palette-changed', { detail: id }));
 }
 
-/** Admin theme menu: choose the colour palette. Saved in this browser. */
+/** Theme menu: every user (including each Admin) picks their own personal theme without affecting others. */
 export function PalettePicker() {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState(DEFAULT_PALETTE);
@@ -21,7 +22,16 @@ export function PalettePicker() {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setCurrent(document.documentElement.getAttribute('data-palette') || DEFAULT_PALETTE);
+    const localOverride = (() => {
+      try {
+        return localStorage.getItem(USER_PALETTE_KEY);
+      } catch {
+        return null;
+      }
+    })();
+    const initial = localOverride || DEFAULT_PALETTE;
+    apply(initial);
+    setCurrent(initial);
   }, []);
 
   useEffect(() => {
@@ -40,6 +50,11 @@ export function PalettePicker() {
     apply(id);
     setCurrent(id);
     setOpen(false);
+    try {
+      localStorage.setItem(USER_PALETTE_KEY, id);
+    } catch {
+      /* ignore storage failures */
+    }
   };
 
   return (
@@ -63,7 +78,7 @@ export function PalettePicker() {
       </button>
 
       {open && (
-        <div role="menu" aria-label="Colour theme" className={`absolute ${alignRight ? 'right-0' : 'left-0'} z-[60] mt-2 w-72 rounded-2xl border border-gray-200 dark:border-white/10 bg-white/95 dark:bg-pal-card-dark/95 p-2 shadow-2xl backdrop-blur-xl`}>
+        <div role="menu" aria-label="Colour theme" className={`absolute ${alignRight ? 'right-0' : 'left-0'} z-[90] mt-2 w-72 rounded-2xl border border-gray-200 dark:border-white/10 bg-white/95 dark:bg-pal-card-dark/95 p-2 shadow-2xl backdrop-blur-xl`}>
           <p className="px-3 pb-1.5 pt-2 text-[11px] font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">Colour theme</p>
           {PALETTES.map((p) => (
             <button
@@ -86,7 +101,9 @@ export function PalettePicker() {
               {current === p.id && <Check className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />}
             </button>
           ))}
-          <p className="px-3 pb-2 pt-1.5 text-[11px] text-gray-400">Saved in this browser. Light and dark mode work with every theme.</p>
+          <p className="px-3 pb-2 pt-1.5 text-[11px] text-gray-400">
+            Saved for your browser only. Light and dark mode work with every theme.
+          </p>
         </div>
       )}
     </div>

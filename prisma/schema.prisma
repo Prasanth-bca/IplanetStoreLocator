@@ -572,3 +572,13 @@ model MarketOffer {
   @@index([priceId])
   @@map("market_offers")
 }
+
+/// Site-wide settings (one row, id "default"), such as the active colour palette chosen by an Admin.
+model AppSetting {
+  id            String   @id @default("default")
+  palette       String   @default("purple")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  updatedByName String?  @map("updated_by_name")
+
+  @@map("app_settings")
+}

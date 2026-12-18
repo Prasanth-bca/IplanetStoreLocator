@@ -17,14 +17,41 @@ function validity(o: { validFrom: string | null; validUntil: string | null }): s
   return null;
 }
 
-function OfferRow({ o }: { o: StoreOfferData }) {
+function isWithCashify(tradeIn: string | null): boolean {
+  const t = (tradeIn ?? '').toLowerCase();
+  return t.includes('with cashify') && !t.includes('without');
+}
+
+function isWithoutCashify(tradeIn: string | null): boolean {
+  const t = (tradeIn ?? '').toLowerCase();
+  return t.includes('without cashify') || t.includes('unconditional');
+}
+
+function OfferRow({ o, compact = false }: { o: StoreOfferData; compact?: boolean }) {
   const value = storeValueLabel(o);
-  const heading = o.tradeIn ?? o.offerType;
   const xmas = useOfferTheme() === 'Christmas';
+  const badge = xmas ? 'bg-[#fdebed] text-[#a30f26] dark:bg-[#4a1620] dark:text-[#ffc2c9]' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200';
+  const heading = compact ? (o.customer !== 'All Customers' ? o.customer : o.offerType) : o.tradeIn ?? o.offerType;
+  if (compact) {
+    return (
+      <li className="min-w-0 flex flex-col gap-1.5 rounded-2xl border border-gray-100 bg-white/90 p-3 dark:border-white/10 dark:bg-zinc-900/60">
+        {value && (
+          <span className={`self-start rounded-lg px-2 py-1 text-xs font-extrabold leading-none ${badge}`}>
+            {value}
+          </span>
+        )}
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-xs font-bold leading-snug text-gray-950 dark:text-white">{heading}</p>
+          <p className="text-[11px] leading-snug text-gray-600 dark:text-gray-300 break-words">{o.offerText}</p>
+          {validity(o) && <p className="pt-0.5 text-[10px] leading-tight text-gray-400">{validity(o)}</p>}
+        </div>
+      </li>
+    );
+  }
   return (
     <li className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-white/80 px-3.5 py-3 dark:border-white/10 dark:bg-zinc-900/50">
       {value && (
-        <span className={`shrink-0 rounded-xl px-2.5 py-1.5 text-sm font-extrabold leading-tight ${xmas ? 'bg-[#fdebed] text-[#a30f26] dark:bg-[#4a1620] dark:text-[#ffc2c9]' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200'}`}>{value}</span>
+        <span className={`shrink-0 rounded-xl px-2.5 py-1.5 text-sm font-extrabold leading-tight ${badge}`}>{value}</span>
       )}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold text-gray-950 dark:text-white">{heading}</p>
@@ -32,6 +59,52 @@ function OfferRow({ o }: { o: StoreOfferData }) {
         {validity(o) && <p className="mt-0.5 text-[11px] text-gray-400">{validity(o)}</p>}
       </div>
     </li>
+  );
+}
+
+function SplitTradeInGroup({ rows }: { rows: StoreOfferData[] }) {
+  const withoutRows = rows.filter((o) => isWithoutCashify(o.tradeIn));
+  const withRows = rows.filter((o) => isWithCashify(o.tradeIn));
+  const otherRows = rows.filter((o) => !isWithoutCashify(o.tradeIn) && !isWithCashify(o.tradeIn));
+
+  if (withoutRows.length === 0 || withRows.length === 0) {
+    return (
+      <ul className="space-y-2">
+        {rows.map((o) => (
+          <OfferRow key={o.offerId} o={o} />
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <div className="space-y-2.5">
+      <div className="grid grid-cols-2 gap-2">
+        <div className="min-w-0 space-y-1.5">
+          <p className="px-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Without Cashify</p>
+          <ul className="space-y-2">
+            {withoutRows.map((o) => (
+              <OfferRow key={o.offerId} o={o} compact />
+            ))}
+          </ul>
+        </div>
+        <div className="min-w-0 space-y-1.5">
+          <p className="px-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">With Cashify</p>
+          <ul className="space-y-2">
+            {withRows.map((o) => (
+              <OfferRow key={o.offerId} o={o} compact />
+            ))}
+          </ul>
+        </div>
+      </div>
+      {otherRows.length > 0 && (
+        <ul className="space-y-2">
+          {otherRows.map((o) => (
+            <OfferRow key={o.offerId} o={o} />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -63,11 +136,7 @@ export function StoreOffersPanel() {
             {groups.map((g, i) => (
               <div key={g.title ?? i}>
                 {g.title && <p className="mb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-gray-500 dark:text-gray-400">{g.title}</p>}
-                <ul className="space-y-2">
-                  {g.rows.map((o) => (
-                    <OfferRow key={o.offerId} o={o} />
-                  ))}
-                </ul>
+                <SplitTradeInGroup rows={g.rows} />
               </div>
             ))}
             {terms.length > 0 && (

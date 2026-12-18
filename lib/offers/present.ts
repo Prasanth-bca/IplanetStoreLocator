@@ -18,8 +18,11 @@ export interface StoreGroup {
 /** "Up to 5%" for a percentage offer; null for a free-text benefit (its text is shown instead). */
 export function storeValueLabel(o: StoreOfferData): string | null {
   if (o.discountValue === null) return null;
-  const v = Number.isInteger(o.discountValue) ? String(o.discountValue) : String(o.discountValue);
-  if (o.discountType === 'Percent') return `${o.isUpTo ? 'Up to ' : ''}${v}%`;
+  if (o.discountType === 'Percent') {
+    const pct = o.discountValue > 0 && o.discountValue < 1 ? Math.round(o.discountValue * 10000) / 100 : o.discountValue;
+    const v = Number.isInteger(pct) ? String(pct) : String(pct);
+    return `${o.isUpTo ? 'Up to ' : ''}${v}%`;
+  }
   if (o.discountType === 'Amount (₹)') return `${o.isUpTo ? 'Up to ' : ''}${formatInr(o.discountValue)}`;
   return null;
 }

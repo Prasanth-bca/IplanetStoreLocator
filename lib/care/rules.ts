@@ -4,8 +4,8 @@ export type Category = 'Retail' | 'Care';
 
 export const parseCategory = (v: unknown): Category => (v === 'Care' ? 'Care' : 'Retail');
 
-/** Which kind of destination a person shares leads to. Only an admin may choose. */
-export const shareCategory = (role: string, requested?: unknown): Category => (role === 'SERVICE' ? 'Care' : role === 'SALES' ? 'Retail' : parseCategory(requested));
+/** Which kind of destination a person shares leads to. Admin and CEC users may choose; a Service user only Care. */
+export const shareCategory = (role: string, requested?: unknown): Category => (role === 'SERVICE' ? 'Care' : parseCategory(requested));
 
 export const usernameForCentre = (posCode: string): string => `care.${posCode.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
 

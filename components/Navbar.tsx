@@ -3,16 +3,18 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Settings, LogOut, Home, Calculator, ExternalLink } from 'lucide-react';
+import { Settings, LogOut, Home, Calculator, ExternalLink, TrendingUp } from 'lucide-react';
 import { CalculatorModal } from '@/components/CalculatorModal';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { BrandMark } from '@/components/BrandMark';
+import { PalettePicker } from '@/components/PalettePicker';
+import { BrandRibbon } from '@/components/BrandMark';
+import { canAccess } from '@/lib/access';
 import { resetCurrentUser, useCurrentUser } from '@/lib/useCurrentUser';
 
-const QUICK_LINKS = [
+const QUICK_LINKS: { label: string; href: string; internal?: boolean }[] = [
   { label: 'iPlanet.One', href: 'https://iplanet.one/' },
   { label: 'Apple.In', href: 'https://www.apple.com/in/?cid-oas-in-domains-apple.in/' },
-  { label: 'CRM', href: 'https://carecrm.iplanet.one/#/authentication/signin' },
+  { label: 'CRM', href: '/crm', internal: true },
   { label: 'GSX', href: 'https://idmsa.apple.com/IDMSWebAuth/signin?appIdKey=56d0803270308d5042fac8647e21e41e5028903d62a009366450bb6b52a32bf3&rv=1&relayState=Lw==&language=GB-EN-' },
 ];
 
@@ -25,6 +27,26 @@ export const Navbar: React.FC = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [calcOpen, setCalcOpen] = useState(false);
   const { user } = useCurrentUser();
+  const [marketAllowed, setMarketAllowed] = useState(false);
+
+  useEffect(() => {
+    if (!user || !canAccess(user.role, '/market')) {
+      setMarketAllowed(false);
+      return;
+    }
+    if (user.role === 'ADMIN') {
+      setMarketAllowed(true);
+      return;
+    }
+    let cancelled = false;
+    fetch('/api/market/access')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => !cancelled && setMarketAllowed(Boolean(d?.allowed)))
+      .catch(() => !cancelled && setMarketAllowed(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10);
@@ -50,13 +72,8 @@ export const Navbar: React.FC = () => {
     >
       <div className="w-full px-4 sm:px-6 lg:px-8 2xl:px-12 min-h-16 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {/* Brand */}
-        <Link href="/locator" className="flex items-center gap-3 group shrink-0">
-          {/* logo mark: a half-cut apple */}
-          <div className="relative">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-pal-bar-dark to-pal-brand-dark flex items-center justify-center shadow-md group-hover:shadow-lg transition-all group-hover:scale-105">
-              <BrandMark size={36} className="rounded-xl" />
-            </div>
-          </div>
+        <Link href="/locator" className="self-stretch -my-2 flex items-center gap-3 group shrink-0">
+          <BrandRibbon interactive />
           <div className="flex flex-col leading-none">
             <span className="text-[17px] font-extrabold tracking-tight text-gray-950 dark:text-white">
               iPlanet
@@ -70,16 +87,29 @@ export const Navbar: React.FC = () => {
 
         {/* Left: quick links to the other tools, each opens in a new tab. Own row on small screens. */}
         <nav aria-label="Quick links" className="order-last lg:order-none flex w-full lg:w-auto lg:flex-1 items-center gap-2 overflow-x-auto lg:overflow-visible">
-          {QUICK_LINKS.map((l) => (
-            <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className={BAR_BTN}>
-              {l.label}
-              <ExternalLink className="w-3 h-3 opacity-60" />
-            </a>
-          ))}
+          {QUICK_LINKS.map((l) =>
+            l.internal ? (
+              <Link key={l.label} href={l.href} className={BAR_BTN}>
+                {l.label}
+              </Link>
+            ) : (
+              <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className={BAR_BTN}>
+                {l.label}
+                <ExternalLink className="w-3 h-3 opacity-60" />
+              </a>
+            )
+          )}
         </nav>
 
-        {/* Right: calculator, links, one aligned group */}
+        {/* Right: calculator, market price, links, one aligned group */}
         <div className="flex items-center gap-2">
+          {marketAllowed && (
+            <Link href="/market" className={BAR_BTN} title="Market Price & Offers">
+              <TrendingUp className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Market Price</span>
+            </Link>
+          )}
+
           <button type="button" onClick={() => setCalcOpen(true)} className={BAR_BTN} aria-haspopup="dialog" aria-label="Calculator" title="Calculator">
             <Calculator className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Calculator</span>
@@ -112,6 +142,7 @@ export const Navbar: React.FC = () => {
             <span className="hidden sm:inline">Logout</span>
           </button>
 
+          <PalettePicker />
           <ThemeToggle />
         </div>
       </div>

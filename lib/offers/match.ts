@@ -7,16 +7,32 @@ import type { BankOfferData, CatalogueProduct, StoreOfferData } from './types';
 
 export const norm = (s: string | null | undefined): string => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-/** The catalogue Class names a model family; a few products have none, so fall back to the name. */
-function familyKey(p: CatalogueProduct): string {
-  return norm(p.class) || norm(p.name);
+/** Strip memory/storage specs, watch case sizes, and marketing tags so all variants share one model family key. */
+function cleanFamily(s: string): string {
+  return s
+    .replace(/\(\s*new\s+mrp\s*\)/gi, ' ')
+    .replace(/\bcellular\b/gi, 'cell')
+    .replace(/\bwi[-\s]?fi\b/gi, 'wifi')
+    .replace(/\b\d+\s*(?:GB|TB)?\s*[/\-]\s*\d+\s*(?:GB|TB)?\b/gi, ' ')
+    .replace(/\b\d+\s*(?:GB|TB)\b/gi, ' ')
+    .replace(/(?:^|\b)(watch[^0-9]*.*?(?:gps|cell))\s*(?:38|40|41|42|44|45|46|49)(?:mm)?\b/gi, '$1')
+    .replace(/(watch(?:ultra\d*|s\d+|se\d*)(?:gps|cell))(?:38|40|41|42|44|45|46|49)(?:mm)?\b/gi, '$1');
 }
 
-/** Store offers name the family exactly (e.g. "iPhone 17 Pro"); variant and storage narrow it if given. */
+/** The catalogue Class names a model family; strip storage/case-size suffixes and fall back to name if Class is null. */
+function familyKey(p: CatalogueProduct): string {
+  return norm(cleanFamily(p.class || '')) || norm(cleanFamily(p.name));
+}
+
+/** Store offers name the family (e.g. "iPhone 17 Pro", or "MacBook Air 13" + variant "M5"); variant and storage narrow it if given. */
 export function storeOfferMatches(o: Pick<StoreOfferData, 'productName' | 'variant' | 'storage'>, p: CatalogueProduct): boolean {
-  if (familyKey(p) !== norm(o.productName)) return false;
-  const text = norm(`${p.name} ${p.variant ?? ''} ${p.class ?? ''}`);
-  if (o.variant && !text.includes(norm(o.variant))) return false;
+  const fk = familyKey(p);
+  const base = norm(cleanFamily(o.productName));
+  const withVar = o.variant ? norm(cleanFamily(`${o.productName} ${o.variant}`)) : '';
+  if (fk !== base && (!withVar || fk !== withVar)) return false;
+  const text = norm(`${p.name} ${p.variant ?? ''} ${p.class ?? ''}`.replace(/\bcellular\b/gi, 'cell').replace(/\bwi[-\s]?fi\b/gi, 'wifi'));
+  const variant = o.variant ? norm(cleanFamily(o.variant)) : '';
+  if (variant && variant !== 'newmrp' && variant !== 'onmrp' && !text.includes(variant)) return false;
   if (o.storage && !text.includes(norm(o.storage))) return false;
   return true;
 }

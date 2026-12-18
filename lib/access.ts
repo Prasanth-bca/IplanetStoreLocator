@@ -30,6 +30,10 @@ const SALES_ALLOWED: Rule[] = [
   { path: '/products' },
   { path: '/my-leads' },
   { path: '/billing-notes' },
+  { path: '/crm' },
+  { path: '/gsx' },
+  { path: '/invoices' },
+  { path: '/ecom' },
   { path: '/account' },
   // APIs: identity and sign-out
   { path: '/api/me' },
