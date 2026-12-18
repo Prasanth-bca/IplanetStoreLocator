@@ -122,7 +122,7 @@ export function PalettePicker() {
       </button>
 
       {open && (
-        <div role="menu" aria-label="Colour theme" className={`absolute ${alignRight ? 'right-0' : 'left-0'} z-[60] mt-2 w-72 rounded-2xl border border-gray-200 dark:border-white/10 bg-white/95 dark:bg-pal-card-dark/95 p-2 shadow-2xl backdrop-blur-xl`}>
+        <div role="menu" aria-label="Colour theme" className={`absolute ${alignRight ? 'right-0' : 'left-0'} z-[90] mt-2 w-72 rounded-2xl border border-gray-200 dark:border-white/10 bg-white/95 dark:bg-pal-card-dark/95 p-2 shadow-2xl backdrop-blur-xl`}>
           <p className="px-3 pb-1.5 pt-2 text-[11px] font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">Colour theme</p>
           {PALETTES.map((p) => (
             <button

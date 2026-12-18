@@ -217,7 +217,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-pal-page dark:bg-pal-page-dark text-gray-900 dark:text-gray-100">
-      <header className="border-b border-black/5 dark:border-white/10 bg-white/70 dark:bg-pal-bar-dark/70 backdrop-blur-md">
+      <header className="relative z-50 border-b border-black/5 dark:border-white/10 bg-white/70 dark:bg-pal-bar-dark/70 backdrop-blur-md">
         <div className="w-full px-4 sm:px-6 lg:px-8 2xl:px-12 h-16 flex items-center justify-between gap-4">
           <div className="self-stretch flex items-center gap-3">
           <BrandRibbon />
@@ -261,7 +261,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="w-full px-4 sm:px-6 lg:px-8 2xl:px-12 py-12 sm:py-16">
+      <main className="relative z-[1] w-full px-4 sm:px-6 lg:px-8 2xl:px-12 py-12 sm:py-16">
         <div className="mb-10">
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-950 dark:text-white">Welcome to Customer Experience Centre</h1>
           <p className="mt-2 text-base text-gray-500 dark:text-gray-400">
