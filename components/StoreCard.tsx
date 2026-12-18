@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { StockPanel } from '@/components/StockPanel';
 import { PassToStore } from '@/components/storeLeads/PassToStore';
+import { copyToClipboard } from '@/lib/clipboard';
 import { StoreSearchResult } from '@/types/store';
 import {
   MapPin,
@@ -79,13 +80,93 @@ function waUrl(phone: string | null, storeName: string): string {
   return num ? `https://wa.me/91${num.replace(/^91/, '')}?text=${msg}` : '';
 }
 
+/** Build the plain-text share message. `locationText` is "Click Here" when `url` is passed separately. */
+function buildShareMessage(locationText: string): string {
+  return [
+    'Hello Sir/ Madam,',
+    '',
+    'Greetings from iPlanet 👋',
+    '',
+    'Thank you for reaching out to us. Kindly visit our store using the location below for further assistance:',
+    '',
+    `📍 Location: ${locationText}`,
+    '',
+    'We look forward to assisting you.',
+    '',
+    'Best regards,',
+    'iPlanet Team',
+  ].join('\n');
+}
+
+/** Build rich HTML so email clients (like Gmail) paste "Click Here" as a real clickable hyperlink. */
+function buildShareHtml(mapsUrl: string): string {
+  const safeUrl = mapsUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  return [
+    '<p>Hello Sir/ Madam,</p>',
+    '<p>Greetings from iPlanet 👋</p>',
+    '<p>Thank you for reaching out to us. Kindly visit our store using the location below for further assistance:</p>',
+    `<p>📍 Location: <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">Click Here</a></p>`,
+    '<p>We look forward to assisting you.</p>',
+    '<p>Best regards,<br/>iPlanet Team</p>',
+  ].join('');
+}
+
 export const StoreCard: React.FC<StoreCardProps> = ({ result, isSelected, onSelect, index = 0 }) => {
   const { store, isPreferred, rank, distanceKm, travelTimeMinutes, trafficLevel, howToReach, directionsUrl } = result;
 
   const [showStock, setShowStock] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const openStatus = useMemo(() => isOpenNow(store.openingTime, store.closingTime), [store.openingTime, store.closingTime]);
   const whatsappUrl = waUrl(store.phone, store.storeName);
-  const mapsOpenUrl = store.googleMapsUrl || directionsUrl;
+  const mapsOpenUrl =
+    store.googleMapsUrl ||
+    (store.latitude != null && store.longitude != null
+      ? `https://www.google.com/maps/search/?api=1&query=${store.latitude},${store.longitude}`
+      : directionsUrl);
+
+  const handleShareLocation = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (!mapsOpenUrl) return;
+    // Pass the Maps URL inline in `text` (without a separate `url` field) so WhatsApp/SMS
+    // place the clickable link right on the "📍 Location:" line instead of at the bottom.
+    const text = buildShareMessage(mapsOpenUrl);
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: `${store.storeName} – Location`, text });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+      }
+    }
+
+    // Fallback: copy both HTML ("Click Here" hyperlink for Gmail) and plain text (inline URL for WhatsApp/SMS).
+    let copied = false;
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+      try {
+        const html = buildShareHtml(mapsOpenUrl);
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': new Blob([html], { type: 'text/html' }),
+            'text/plain': new Blob([text], { type: 'text/plain' }),
+          }),
+        ]);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+
+    if (!copied) {
+      const res = await copyToClipboard(text);
+      copied = res.ok;
+    }
+
+    if (copied) {
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 2500);
+    }
+  };
 
   return (
     <article
@@ -297,20 +378,17 @@ export const StoreCard: React.FC<StoreCardProps> = ({ result, isSelected, onSele
           </a>
         )}
 
-        {/* Google Maps */}
+        {/* Share Store Location (Maps) */}
         {mapsOpenUrl && (
-          <a
-            href={mapsOpenUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="btn-maps no-underline"
-            title="Open in Google Maps"
-            style={{ textDecoration: 'none' }}
+          <button
+            type="button"
+            onClick={handleShareLocation}
+            className="btn-maps"
+            title={shareCopied ? 'Location message copied' : 'Share store location'}
           >
             <ExternalLink className="w-4 h-4" />
-            <span className="hidden sm:inline text-[13px]">Maps</span>
-          </a>
+            <span className="hidden sm:inline text-[13px]">{shareCopied ? 'Copied!' : 'Share Location'}</span>
+          </button>
         )}
       </div>
       <PassToStore posCode={store.posCode} storeName={store.storeName} category={store.category} />
