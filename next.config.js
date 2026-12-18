@@ -19,7 +19,16 @@ const nextConfig = {
   // security flaws. Turn it back on only together with a Next.js version that has the fixes.
   images: { unoptimized: true },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // The photos in public/images keep the same file name when they are replaced, so they are cached for a day and may
+      // be shown for up to a week more while the browser fetches the new one in the background. Without this the browser
+      // asks the server about every picture on every visit (Vercel's default is max-age=0).
+      {
+        source: '/images/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      },
+    ];
   },
 };
 

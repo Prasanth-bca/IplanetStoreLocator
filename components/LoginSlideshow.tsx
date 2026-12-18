@@ -20,19 +20,26 @@ export function LoginSlideshow() {
   // Bumped whenever the countdown restarts (a tab coming back into view) so the bar restarts in step with the timer.
   const [epoch, setEpoch] = useState(0);
   const [still, setStill] = useState(false);
-  // The extra photos are fetched only after the first one is on screen, so the sign-in page itself is never slowed down.
-  const [loadRest, setLoadRest] = useState(false);
+  // The extra photos are fetched one at a time, only after the first one is on screen, so the sign-in page itself is
+  // never slowed down. `shown` is how many photos are on the page; it only ever grows, so a photo that is still
+  // fading out is never removed. The next photo is added a full interval before it is needed.
+  const [shown, setShown] = useState(1);
 
   useEffect(() => {
     setStill(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }, []);
 
-  // Start fetching the other photos once the page has finished loading (plus a moment), never before.
+  // From the second photo on, always add the one after the visible photo, so it is loaded a full interval before use.
+  useEffect(() => {
+    if (index > 0) setShown((n) => Math.min(SLIDES.length, Math.max(n, index + 2)));
+  }, [index]);
+
+  // Add the second photo once the page has finished loading (plus a few seconds), never before.
   useEffect(() => {
     if (still) return;
     let t: ReturnType<typeof setTimeout> | undefined;
     const go = () => {
-      t = setTimeout(() => setLoadRest(true), 1200);
+      t = setTimeout(() => setShown((n) => Math.min(SLIDES.length, Math.max(n, 2))), 3000);
     };
     if (document.readyState === 'complete') go();
     else window.addEventListener('load', go, { once: true });
@@ -71,7 +78,7 @@ export function LoginSlideshow() {
   return (
     <>
       {SLIDES.map((s, i) =>
-        i > 0 && (still || !loadRest) ? null : (
+        i > 0 && (still || i >= shown) ? null : (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={s.src}
