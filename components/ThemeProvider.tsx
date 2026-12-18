@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { PALETTE_KEY, PALETTES, USER_PALETTE_KEY } from '@/lib/palettes';
+import { DEFAULT_PALETTE, PALETTE_KEY, PALETTES, USER_PALETTE_KEY } from '@/lib/palettes';
 import { DoomsdaySpellOverlay } from '@/components/DoomsdaySpellOverlay';
 import { DoomsdayThunderBackdrop } from '@/components/DoomsdayThunderBackdrop';
 
@@ -53,47 +53,22 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
-  // Keep every user's browser (including /login) synced with the global palette chosen by Admin.
+  // Apply each user's saved theme locally, or default to Apple Minimal for everyone.
   useEffect(() => {
-    let cancelled = false;
-    const syncPalette = async () => {
-      try {
-        // Respect a user's personal theme choice if they picked one locally.
-        const localOverride = localStorage.getItem(USER_PALETTE_KEY);
-        if (localOverride && VALID_PALETTES.has(localOverride)) {
-          applyGlobalPalette(localOverride);
-          return;
-        }
-        const res = await fetch('/api/theme', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!cancelled && typeof data.palette === 'string') {
-          applyGlobalPalette(data.palette);
-        }
-      } catch {
-        /* ignore transient network glitches */
-      }
-    };
+    try {
+      const localOverride = localStorage.getItem(USER_PALETTE_KEY);
+      applyGlobalPalette(localOverride && VALID_PALETTES.has(localOverride) ? localOverride : DEFAULT_PALETTE);
+    } catch {
+      applyGlobalPalette(DEFAULT_PALETTE);
+    }
 
-    syncPalette();
-    const interval = setInterval(syncPalette, 60000);
-    const onFocusOrVisible = () => {
-      if (document.visibilityState === 'visible') syncPalette();
-    };
     const onLocalPalette = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
       if (typeof id === 'string') applyGlobalPalette(id);
     };
 
-    document.addEventListener('visibilitychange', onFocusOrVisible);
-    window.addEventListener('focus', onFocusOrVisible);
     window.addEventListener('iplanet-palette-changed', onLocalPalette);
-
     return () => {
-      cancelled = true;
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', onFocusOrVisible);
-      window.removeEventListener('focus', onFocusOrVisible);
       window.removeEventListener('iplanet-palette-changed', onLocalPalette);
     };
   }, []);

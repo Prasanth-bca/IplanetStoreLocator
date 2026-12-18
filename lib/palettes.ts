@@ -20,9 +20,9 @@ export const PALETTES: PaletteOption[] = [
   { id: 'doomsday', name: 'Doomsday Arcane', note: 'Doom cloak forest green, obsidian black & thunder', swatches: ['#15803D', '#22C55E', '#050806', '#4ADE80', '#14532D'] },
 ];
 
-export const DEFAULT_PALETTE = 'purple';
+export const DEFAULT_PALETTE = 'apple';
 export const PALETTE_KEY = 'iplanet-palette';
 export const USER_PALETTE_KEY = 'iplanet-palette-user';
 
 /** Runs in <head> before the page paints, so the saved palette never flashes the default one. */
-export const PALETTE_BOOT_SCRIPT = `try{var p=localStorage.getItem('${PALETTE_KEY}');if(p&&/^[a-z0-9-]+$/.test(p))document.documentElement.setAttribute('data-palette',p)}catch(e){}`;
+export const PALETTE_BOOT_SCRIPT = `try{var p=localStorage.getItem('${USER_PALETTE_KEY}')||localStorage.getItem('${PALETTE_KEY}');document.documentElement.setAttribute('data-palette',p&&/^[a-z0-9-]+$/.test(p)?p:'${DEFAULT_PALETTE}')}catch(e){}`;
